@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nursing Workload Dashboard | Target vs Actual NHPPD — Mahidol University Theme</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --mu-navy: #002D72;
+      --mu-navy-dark: #001B47;
+      --mu-navy-light: #1A4B9C;
+      --mu-gold: #C59B27;
+      --mu-gold-bright: #E5B93C;
+      --mu-gold-bg: #FDF7E6;
+      --mu-bg: #F2F5FA;
+      --mu-card: #FFFFFF;
+      --mu-border: #DCE3EE;
+      --text-main: #1E293B;
+      --text-muted: #64748B;
+      --success: #0F766E;
+      --success-bg: #CCFBF1;
+      --warning: #B45309;
+      --warning-bg: #FEF3C7;
+      --danger: #BE123C;
+      --danger-bg: #FFE4E6;
+      --radius: 12px;
+      --shadow: 0 4px 16px rgba(0, 45, 114, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Prompt', 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--mu-bg);
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    /* Header */
+    .mu-header {
+      background: linear-gradient(135deg, var(--mu-navy-dark) 0%, var(--mu-navy) 65%, var(--mu-navy-light) 100%);
+      color: #fff;
+      border-bottom: 4px solid var(--mu-gold-bright);
+      padding: 18px 28px;
+      box-shadow: 0 4px 20px rgba(0, 27, 71, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .mu-header-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .mu-emblem {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--mu-gold-bright), var(--mu-gold));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 3px rgba(255,255,255,0.2);
+      flex-shrink: 0;
+    }
+
+    .mu-emblem svg {
+      width: 28px;
+      height: 28px;
+      fill: var(--mu-navy-dark);
+    }
+
+    .brand-title h1 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      color: #FFFFFF;
+    }
+
+    .brand-title p {
+      font-size: 0.84rem;
+      color: #E2E8F0;
+      font-weight: 300;
+    }
+
+    .brand-title .gold-tag {
+      color: var(--mu-gold-bright);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, var(--mu-gold-bright), var(--mu-gold));
+      color: var(--mu-navy-dark);
+      font-weight: 600;
+    }
+    .btn-gold:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+    .btn-outline-light {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+    .btn-outline-light:hover { background: rgba(255, 255, 255, 0.2); }
+
+    .btn-navy {
+      background: var(--mu-navy);
+      color: #fff;
+    }
+    .btn-navy:hover { background: var(--mu-navy-light); }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--mu-navy);
+      border-color: var(--mu-border);
+    }
+    .btn-secondary:hover { background: #F8FAFC; border-color: var(--mu-navy); }
+
+    .btn-sm { padding: 5px 10px; font-size: 0.78rem; border-radius: 6px; }
+
+    /* Main Container */
+    .container {
+      max-width: 1520px;
+      margin: 22px auto 40px;
+      padding: 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Filter Bar */
+    .filter-card {
+      background: var(--mu-card);
+      border-radius: var(--radius);
+      border: 1px solid var(--mu-border);
+      border-top: 4px solid var(--mu-navy);
+      padding: 18px 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .filter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .filter-header h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--mu-navy);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-status {
+      font-size: 0.82rem;
+      background: var(--mu-gold-bg);
+      border: 1px solid rgba(197, 155, 39, 0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+      color: #7C5806;
+      font-weight: 500;
+    }
+
+    .filter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      align-items: end;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--mu-navy-dark);
+      margin-bottom: 6px;
+    }
+
+    .form-group label span.step-badge {
+      display: inline-block;
+      background: var(--mu-navy);
+      color: var(--mu-gold-bright);
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 4px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #CBD5E1;
+      font-family: inherit;
+      font-size: 0.88rem;
+      color: var(--text-main);
+      background-color: #fff;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--mu-navy);
+      box-shadow: 0 0 0 3px rgba(0, 45, 114, 0.12);
+    }
+
+    .filter-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .kpi-card {
+      background: var(--mu-card);
+      border-radius: var(--radius);
+      border: 1px solid var(--mu-border);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 5px;
+      background: var(--mu-navy);
+    }
+
+    .kpi-card.gold-accent::before { background: var(--mu-gold-bright); }
+    .kpi-card.teal-accent::before { background: var(--success); }
+
+    .kpi-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: var(--mu-navy-dark);
+      line-height: 1.2;
+    }
+
+    .kpi-sub {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+    }
+    .pill-success { background: var(--success-bg); color: var(--success); }
+    .pill-danger { background: var(--danger-bg); color: var(--danger); }
+    .pill-warning { background: var(--warning-bg); color: var(--warning); }
+    .pill-navy { background: #E0E7FF; color: var(--mu-navy); }
+
+    /* Charts Layout */
+    .charts-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    @media (max-width: 1080px) {
+      .charts-row { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--mu-card);
+      border-radius: var(--radius);
+      border: 1px solid var(--mu-border);
+      box-shadow: var(--shadow);
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--mu-navy);
+    }
+
+    .card-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .legend-inline {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .chart-box {
+      position: relative;
+      width: 100%;
+      height: 390px;
+    }
+
+    .chart-scroll-box {
+      position: relative;
+      width: 100%;
+      max-height: 520px;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
+    /* Table */
+    .table-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 520px;
+      border: 1px solid var(--mu-border);
+      border-radius: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      font-family: 'Sarabun', 'Prompt', sans-serif;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      background: var(--mu-navy);
+      color: #fff;
+      font-family: 'Prompt', sans-serif;
+      font-weight: 500;
+      font-size: 0.8rem;
+      text-align: left;
+      padding: 11px 12px;
+      white-space: nowrap;
+      border-bottom: 3px solid var(--mu-gold-bright);
+      cursor: pointer;
+      user-select: none;
+      z-index: 2;
+    }
+
+    thead th.num, tbody td.num { text-align: right; }
+
+    tbody tr { border-bottom: 1px solid #E2E8F0; transition: background 0.15s; }
+    tbody tr:nth-child(even) { background: #F8FAFC; }
+    tbody tr:hover { background: #EEF4FF; }
+
+    tbody td {
+      padding: 9px 12px;
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    .ward-sub {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 20, 55, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 680px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+      border-top: 5px solid var(--mu-gold-bright);
+    }
+
+    .modal-header {
+      background: var(--mu-navy);
+      color: #fff;
+      padding: 15px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h3 { font-size: 1.02rem; font-weight: 600; }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 1.4rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .modal-body {
+      padding: 20px;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+
+    .modal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 600px) { .modal-grid { grid-template-columns: 1fr; } }
+
+    .modal-footer {
+      padding: 14px 20px;
+      background: #F8FAFC;
+      border-top: 1px solid var(--mu-border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--mu-navy-dark);
+      color: #fff;
+      border-left: 4px solid var(--mu-gold-bright);
+      padding: 12px 18px;
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      font-size: 0.88rem;
+      z-index: 200;
+      display: none;
+      animation: slideIn 0.25s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="mu-header">
+    <div class="mu-header-inner">
+      <div class="brand-group">
+        <div class="mu-emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5zm1 14h-2v-3H8v-2h3V8h2v3h3v2h-3v3z"/></svg>
+        </div>
+        <div class="brand-title">
+          <h1>Nursing Workload Dashboard: Target vs Actual NHPPD</h1>
+          <p><span class="gold-tag">Mahidol University Theme</span> &bull; เปรียบเทียบชั่วโมงการพยาบาลต่อวันนอน (NHPPD) แยกตามงานการพยาบาลและประเภทหอผู้ป่วย</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn btn-gold" onclick="exportExcel()" title="ดาวน์โหลดไฟล์ Excel เพื่อแก้ไขข้อมูล">
+          ⬇ Export Excel (.xlsx)
+        </button>
+        <button class="btn btn-outline-light" onclick="exportCSV()" title="ดาวน์โหลดไฟล์ CSV (UTF-8)">
+          ⬇ Export CSV
+        </button>
+        <label class="btn btn-outline-light" style="cursor:pointer;" title="อัปโหลดไฟล์ Excel หรือ CSV ที่แก้ไขแล้ว">
+          ⬆ Upload ข้อมูล (.xlsx / .csv)
+          <input type="file" id="fileUpload" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleFileUpload(event)" />
+        </label>
+        <button class="btn btn-outline-light" onclick="resetDefaultData()" title="คืนค่าข้อมูลตั้งต้น">
+          ↺ คืนค่าเริ่มต้น
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section class="filter-card">
+      <div class="filter-header">
+        <h2>🔍 ตัวกรองข้อมูลแบบเชื่อมโยง (Cascading Filters)</h2>
+        <span class="filter-status" id="filterStatusText">กำลังแสดงข้อมูลทั้งหมด</span>
+      </div>
+
+      <div class="filter-grid">
+        <div class="form-group">
+          <label for="filterDept"><span class="step-badge">1</span> งานการพยาบาล (Org_Descr_Lv4)</label>
+          <select id="filterDept" class="form-control"></select>
+        </div>
+
+        <div class="form-group">
+          <label for="filterType"><span class="step-badge">2</span> ประเภทหอผู้ป่วย (พัฒนาคุณภาพ)</label>
+          <select id="filterType" class="form-control"></select>
+        </div>
+
+        <div class="form-group">
+          <label for="filterWard"><span class="step-badge">3</span> Ward_Name</label>
+          <select id="filterWard" class="form-control"></select>
+        </div>
+
+        <div class="form-group">
+          <label for="searchBox">ค้นหาเพิ่มเติม (รหัส / ชื่อหอผู้ป่วย)</label>
+          <div class="filter-actions">
+            <input type="text" id="searchBox" class="form-control" placeholder="พิมพ์ค้นหา เช่น PICU, 0307, เจ้าฟ้า..." />
+            <button class="btn btn-secondary" onclick="resetFilters()" style="white-space:nowrap;">ล้างตัวกรอง</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">จำนวนหอผู้ป่วยที่แสดง</div>
+        <div class="kpi-value" id="kpiCount">0</div>
+        <div class="kpi-sub" id="kpiCountSub">-</div>
+      </div>
+
+      <div class="kpi-card gold-accent">
+        <div class="kpi-label">ค่าเฉลี่ย Target NHPPD</div>
+        <div class="kpi-value" id="kpiTarget">0.00</div>
+        <div class="kpi-sub">เกณฑ์มาตรฐานเป้าหมายเฉลี่ย</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">ค่าเฉลี่ย Actual NHPPD</div>
+        <div class="kpi-value" id="kpiActual">0.00</div>
+        <div class="kpi-sub" id="kpiGapBadge">-</div>
+      </div>
+
+      <div class="kpi-card teal-accent">
+        <div class="kpi-label">หอผู้ป่วยที่ Actual &ge; Target</div>
+        <div class="kpi-value" id="kpiAchieved">0 / 0</div>
+        <div class="kpi-sub" id="kpiAchievedSub">-</div>
+      </div>
+    </section>
+
+    <section class="charts-row">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">1. เปรียบเทียบ Target vs Actual NHPPD ตามประเภทหอผู้ป่วย</div>
+            <div class="card-subtitle">แสดงค่าเฉลี่ย NHPPD พร้อม Data Label (คลิกที่แท่งกราฟเพื่อกรองประเภทหอผู้ป่วยได้)</div>
+          </div>
+          <div class="legend-inline">
+            <span><span class="legend-dot" style="background:#D4AF37;"></span>Target NHPPD</span>
+            <span><span class="legend-dot" style="background:#002D72;"></span>Actual NHPPD</span>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas id="chartByType"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">2. เปรียบเทียบ Target vs Actual NHPPD ตามงานการพยาบาล</div>
+            <div class="card-subtitle">แสดงค่าเฉลี่ย NHPPD พร้อม Data Label (คลิกที่แท่งกราฟเพื่อกรองงานการพยาบาลได้)</div>
+          </div>
+          <div class="legend-inline">
+            <span><span class="legend-dot" style="background:#D4AF37;"></span>Target NHPPD</span>
+            <span><span class="legend-dot" style="background:#002D72;"></span>Actual NHPPD</span>
+          </div>
+        </div>
+        <div class="chart-box">
+          <canvas id="chartByDept"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">3. เปรียบเทียบ Target vs Actual NHPPD รายหอผู้ป่วย (Ward_Name)</div>
+          <div class="card-subtitle">แสดงข้อมูล Target และ Actual พร้อม Data Label รายหอผู้ป่วยตามตัวกรองที่เลือก (เลื่อนขึ้น-ลงได้)</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <label for="wardChartSort" style="font-size:0.82rem; font-weight:500; color:var(--text-muted);">เรียงลำดับ:</label>
+          <select id="wardChartSort" class="form-control" style="width:auto; padding:6px 10px; font-size:0.82rem;" onchange="renderAll()">
+            <option value="diff_desc">ผลต่าง (Actual - Target) มากไปน้อย</option>
+            <option value="actual_desc">Actual NHPPD สูงสุด</option>
+            <option value="target_desc">Target NHPPD สูงสุด</option>
+            <option value="name_asc">ชื่อ Ward_Name (A-Z)</option>
+            <option value="original">ลำดับตามข้อมูล</option>
+          </select>
+        </div>
+      </div>
+      <div class="chart-scroll-box">
+        <div id="wardChartWrapper" style="position:relative; width:100%;">
+          <canvas id="chartByWard"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="table-controls">
+        <div>
+          <div class="card-title">ตารางรายละเอียดข้อมูลหอผู้ป่วย (คลิก "แก้ไข" เพื่อปรับข้อมูลรายแถว หรือ Export/Upload Excel)</div>
+          <div class="card-subtitle">คลิกหัวตารางเพื่อเรียงลำดับข้อมูล</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn btn-navy btn-sm" onclick="openAddModal()">+ เพิ่มหอผู้ป่วยใหม่</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="dataTable">
+          <thead>
+            <tr>
+              <th onclick="sortTable('Org_Descr_Lv4')">งานการพยาบาล</th>
+              <th onclick="sortTable('Ward_Name')">Ward_Name / ชื่อหอผู้ป่วย</th>
+              <th onclick="sortTable('NURSING_UNIT_CODE')">Unit Code</th>
+              <th onclick="sortTable('ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)')">ประเภทหอผู้ป่วย</th>
+              <th class="num" onclick="sortTable('Avg. nurse_workhour')">Workhour</th>
+              <th class="num" onclick="sortTable('Avg. ยอดยกมา')">ยอดยกมา</th>
+              <th class="num" onclick="sortTable('Avg. Admit')">Admit</th>
+              <th class="num" onclick="sortTable('Avg. Transfer-In')">Transfer-In</th>
+              <th class="num" onclick="sortTable('Avg. Peak-In')">Peak-In</th>
+              <th class="num" onclick="sortTable('Avg. Target_NHPPD')">Target NHPPD</th>
+              <th class="num" onclick="sortTable('Avg. Actual NHPPD')">Actual NHPPD</th>
+              <th class="num" onclick="sortTable('_diff')">ผลต่าง</th>
+              <th>สถานะ</th>
+              <th>จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      ข้อมูลทั้งหมดถูกจัดเก็บชั่วคราวในเบราว์เซอร์ (LocalStorage) เมื่อมีการแก้ไขหรือ Upload ไฟล์ใหม่ สามารถ Export เป็น Excel/CSV หรือกด "คืนค่าเริ่มต้น" ได้ตลอดเวลา
+    </p>
+  </main>
+
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">แก้ไขข้อมูลหอผู้ป่วย</h3>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editIndex" />
+        <div class="modal-grid">
+          <div class="form-group">
+            <label>งานการพยาบาล (Org_Descr_Lv4)</label>
+            <input type="text" id="m_dept" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label>ชื่อหอผู้ป่วย (Org_Descr_Lv5)</label>
+            <input type="text" id="m_lv5" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label>Ward_Name</label>
+            <input type="text" id="m_ward" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label>ประเภทหอผู้ป่วย (พัฒนาคุณภาพ)</label>
+            <input type="text" id="m_type" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label>Org_ID</label>
+            <input type="text" id="m_orgid" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label>NURSING_UNIT_CODE</label>
+            <input type="text" id="m_unitcode" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label>Avg. nurse_workhour</label>
+            <input type="number" step="0.1" id="m_workhour" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label>Avg. ยอดยกมา</label>
+            <input type="number" step="0.01" id="m_carry" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label>Avg. Admit</label>
+            <input type="number" step="0.01" id="m_admit" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label>Avg. Transfer-In</label>
+            <input type="number" step="0.01" id="m_transfer" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label>Avg. Peak-In</label>
+            <input type="number" step="0.1" id="m_peak" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label>Avg. Target_NHPPD</label>
+            <input type="number" step="0.01" id="m_target" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label>Avg. Actual NHPPD</label>
+            <input type="number" step="0.01" id="m_actual" class="form-control" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeModal()">ยกเลิก</button>
+        <button class="btn btn-navy" onclick="saveModal()">บันทึกข้อมูล</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const INITIAL_DATA = [
+      { "Org_Descr_Lv4": "งานการพยาบาลกุมารเวชศาสตร์", "Org_Descr_Lv5": "เจ้าฟ้ามหาจักรี 3", "Ward_Name": "Chaofa3", "Org_ID": "50000478", "NURSING_UNIT_CODE": "0307", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 66.1, "Avg. ยอดยกมา": 4.62, "Avg. Admit": 1.59, "Avg. Transfer-In": 0.06, "Avg. Peak-In": 6.3, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 12.36 },
+      { "Org_Descr_Lv4": "งานการพยาบาลกุมารเวชศาสตร์", "Org_Descr_Lv5": "เจ้าฟ้ามหาจักรี 4", "Ward_Name": "Chaofa4", "Org_ID": "50000479", "NURSING_UNIT_CODE": "0308", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 66.6, "Avg. ยอดยกมา": 4.26, "Avg. Admit": 1.62, "Avg. Transfer-In": 0.10, "Avg. Peak-In": 6.0, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 12.45 },
+      { "Org_Descr_Lv4": "งานการพยาบาลกุมารเวชศาสตร์", "Org_Descr_Lv5": "เจ้าฟ้ามหาจักรี 5", "Ward_Name": "Chaofa5", "Org_ID": "50000480", "NURSING_UNIT_CODE": "0309", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 74.3, "Avg. ยอดยกมา": 6.19, "Avg. Admit": 1.92, "Avg. Transfer-In": 0.16, "Avg. Peak-In": 8.3, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 9.86 },
+      { "Org_Descr_Lv4": "งานการพยาบาลกุมารเวชศาสตร์", "Org_Descr_Lv5": "เจ้าฟ้ามหาจักรี 6", "Ward_Name": "Chaofa6", "Org_ID": "50000481", "NURSING_UNIT_CODE": "0310", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 126.2, "Avg. ยอดยกมา": 11.35, "Avg. Admit": 1.87, "Avg. Transfer-In": 0.36, "Avg. Peak-In": 13.6, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 9.62 },
+      { "Org_Descr_Lv4": "งานการพยาบาลกุมารเวชศาสตร์", "Org_Descr_Lv5": "ห้องเด็กแรกเกิด", "Ward_Name": "Phrasri2Newborn", "Org_ID": "50000390", "NURSING_UNIT_CODE": "0321", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 105.9, "Avg. ยอดยกมา": 11.12, "Avg. Admit": 0.00, "Avg. Transfer-In": 4.67, "Avg. Peak-In": 15.8, "Avg. Target_NHPPD": 5.40, "Avg. Actual NHPPD": 7.19 },
+      { "Org_Descr_Lv4": "งานการพยาบาลกุมารเวชศาสตร์", "Org_Descr_Lv5": "หอผู้ป่วยวิกฤตเด็ก 1 (มนตรี ตู้จินดา)", "Ward_Name": "PICU1", "Org_ID": "50000473", "NURSING_UNIT_CODE": "0302", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "วิกฤติ", "Avg. nurse_workhour": 152.7, "Avg. ยอดยกมา": 4.35, "Avg. Admit": 0.28, "Avg. Transfer-In": 0.66, "Avg. Peak-In": 5.3, "Avg. Target_NHPPD": 19.50, "Avg. Actual NHPPD": 30.31 },
+      { "Org_Descr_Lv4": "งานการพยาบาลกุมารเวชศาสตร์", "Org_Descr_Lv5": "หอผู้ป่วยวิกฤตเด็ก 2 (บูรณะ ชวลิตธำรง)", "Ward_Name": "PICU2", "Org_ID": "50000477", "NURSING_UNIT_CODE": "0306", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "วิกฤติ", "Avg. nurse_workhour": 140.4, "Avg. ยอดยกมา": 4.40, "Avg. Admit": 0.30, "Avg. Transfer-In": 0.61, "Avg. Peak-In": 5.3, "Avg. Target_NHPPD": 19.50, "Avg. Actual NHPPD": 28.31 },
+      { "Org_Descr_Lv4": "งานการพยาบาลกุมารเวชศาสตร์", "Org_Descr_Lv5": "หออภิบาลทารกแรกเกิด(NICU)", "Ward_Name": "NICUChaofa2", "Org_ID": "50000476", "NURSING_UNIT_CODE": "0305", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "วิกฤติ", "Avg. nurse_workhour": 339.1, "Avg. ยอดยกมา": 13.34, "Avg. Admit": 0.10, "Avg. Transfer-In": 1.19, "Avg. Peak-In": 14.6, "Avg. Target_NHPPD": 19.50, "Avg. Actual NHPPD": 23.35 },
+      { "Org_Descr_Lv4": "งานการพยาบาลกุมารเวชศาสตร์", "Org_Descr_Lv5": "อรรถกระวีสุนทร", "Ward_Name": "Phrasri2/2", "Org_ID": "50000484", "NURSING_UNIT_CODE": "0313", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "กึ่งวิกฤติ/เฉพาะทาง", "Avg. nurse_workhour": 199.1, "Avg. ยอดยกมา": 22.08, "Avg. Admit": 0.15, "Avg. Transfer-In": 0.95, "Avg. Peak-In": 23.2, "Avg. Target_NHPPD": 6.80, "Avg. Actual NHPPD": 8.75 },
+      { "Org_Descr_Lv4": "งานการพยาบาลกุมารเวชศาสตร์", "Org_Descr_Lv5": "อานันทมหิดล 2", "Ward_Name": "Anandamahidol2", "Org_ID": "50000485", "NURSING_UNIT_CODE": "0314", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 56.2, "Avg. ยอดยกมา": 4.32, "Avg. Admit": 0.74, "Avg. Transfer-In": 0.14, "Avg. Peak-In": 5.2, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 12.55 },
+      { "Org_Descr_Lv4": "งานการพยาบาลกุมารเวชศาสตร์", "Org_Descr_Lv5": "อานันทมหิดล 3", "Ward_Name": "Anandamahidol3", "Org_ID": "50000486", "NURSING_UNIT_CODE": "0315", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 121.7, "Avg. ยอดยกมา": 10.17, "Avg. Admit": 1.61, "Avg. Transfer-In": 0.33, "Avg. Peak-In": 12.1, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 10.40 },
+      { "Org_Descr_Lv4": "งานการพยาบาลกุมารเวชศาสตร์", "Org_Descr_Lv5": "อานันทมหิดล 4", "Ward_Name": "Anandamahidol4", "Org_ID": "50000487", "NURSING_UNIT_CODE": "0316", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 115.3, "Avg. ยอดยกมา": 10.66, "Avg. Admit": 1.98, "Avg. Transfer-In": 0.32, "Avg. Peak-In": 13.0, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 9.17 },
+      { "Org_Descr_Lv4": "งานการพยาบาลกุมารเวชศาสตร์", "Org_Descr_Lv5": "อานันทมหิดล 5", "Ward_Name": "Anandamahidol5", "Org_ID": "50000488", "NURSING_UNIT_CODE": "0317", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 121.7, "Avg. ยอดยกมา": 11.03, "Avg. Admit": 1.92, "Avg. Transfer-In": 0.34, "Avg. Peak-In": 13.3, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 9.36 },
+      { "Org_Descr_Lv4": "งานการพยาบาลกุมารเวชศาสตร์", "Org_Descr_Lv5": "อานันทมหิดล 6", "Ward_Name": "Anandamahidol6", "Org_ID": "50000489", "NURSING_UNIT_CODE": "0318", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 156.8, "Avg. ยอดยกมา": 8.49, "Avg. Admit": 1.68, "Avg. Transfer-In": 0.23, "Avg. Peak-In": 10.4, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 16.46 },
+      { "Org_Descr_Lv4": "งานการพยาบาลกุมารเวชศาสตร์", "Org_Descr_Lv5": "อานันทมหิดล 6", "Ward_Name": "Chalerm6N", "Org_ID": "50000489", "NURSING_UNIT_CODE": "0322", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "กึ่งวิกฤติ/เฉพาะทาง", "Avg. nurse_workhour": 156.8, "Avg. ยอดยกมา": 1.87, "Avg. Admit": 0.13, "Avg. Transfer-In": 0.02, "Avg. Peak-In": 2.0, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 92.92 },
+      { "Org_Descr_Lv4": "งานการพยาบาลกุมารเวชศาสตร์", "Org_Descr_Lv5": "อานันทมหิดล 7", "Ward_Name": "Anandamahidol7", "Org_ID": "50000490", "NURSING_UNIT_CODE": "0319", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 79.0, "Avg. ยอดยกมา": 11.74, "Avg. Admit": 0.82, "Avg. Transfer-In": 0.91, "Avg. Peak-In": 13.5, "Avg. Target_NHPPD": 10.80, "Avg. Actual NHPPD": 5.97 },
+
+      { "Org_Descr_Lv4": "งานการพยาบาลจักษุ โสต นาสิก ลาริงซ์วิทยา", "Org_Descr_Lv5": "84/9 ตะวันตก", "Ward_Name": "84/9West", "Org_ID": "50000370", "NURSING_UNIT_CODE": "0816", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 98.2, "Avg. ยอดยกมา": 7.49, "Avg. Admit": 1.70, "Avg. Transfer-In": 0.37, "Avg. Peak-In": 9.6, "Avg. Target_NHPPD": 5.40, "Avg. Actual NHPPD": 11.08 },
+      { "Org_Descr_Lv4": "งานการพยาบาลจักษุ โสต นาสิก ลาริงซ์วิทยา", "Org_Descr_Lv5": "AcuteMedicalCareWard 1(อฎ 11 เหนือ)", "Ward_Name": "MedAcuteCare1", "Org_ID": "50004878", "NURSING_UNIT_CODE": "1241", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 144.5, "Avg. ยอดยกมา": 12.16, "Avg. Admit": 1.99, "Avg. Transfer-In": 0.04, "Avg. Peak-In": 14.2, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 10.36 },
+      { "Org_Descr_Lv4": "งานการพยาบาลจักษุ โสต นาสิก ลาริงซ์วิทยา", "Org_Descr_Lv5": "AcuteMedicalCareWard 2อฎ11ใต้(พระศรี10/2", "Ward_Name": "MedAcuteCare2", "Org_ID": "50004879", "NURSING_UNIT_CODE": "1240", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 143.7, "Avg. ยอดยกมา": 12.43, "Avg. Admit": 1.90, "Avg. Transfer-In": 0.08, "Avg. Peak-In": 14.4, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 10.13 },
+      { "Org_Descr_Lv4": "งานการพยาบาลจักษุ โสต นาสิก ลาริงซ์วิทยา", "Org_Descr_Lv5": "เฉลิมพระเกียรติ 1 (หู คอ จมูก ชาย)", "Ward_Name": "Chalerm1", "Org_ID": "50000371", "NURSING_UNIT_CODE": "0403", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 112.3, "Avg. ยอดยกมา": 11.19, "Avg. Admit": 2.18, "Avg. Transfer-In": 0.18, "Avg. Peak-In": 13.5, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 8.79 },
+      { "Org_Descr_Lv4": "งานการพยาบาลจักษุ โสต นาสิก ลาริงซ์วิทยา", "Org_Descr_Lv5": "เฉลิมพระเกียรติ 2 เหนือ(หู คอ จมูก หญิง)", "Ward_Name": "Chalerm2North", "Org_ID": "50000373", "NURSING_UNIT_CODE": "0405", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ/พิเศษ", "Avg. nurse_workhour": 83.0, "Avg. ยอดยกมา": 8.61, "Avg. Admit": 2.26, "Avg. Transfer-In": 0.10, "Avg. Peak-In": 11.0, "Avg. Target_NHPPD": 5.40, "Avg. Actual NHPPD": 8.52 },
+      { "Org_Descr_Lv4": "งานการพยาบาลจักษุ โสต นาสิก ลาริงซ์วิทยา", "Org_Descr_Lv5": "เฉลิมพระเกียรติ 2ใต้(ตา หู คอ จมูก เด็ก)", "Ward_Name": "Chalerm2South", "Org_ID": "50000372", "NURSING_UNIT_CODE": "0404", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 53.8, "Avg. ยอดยกมา": 5.18, "Avg. Admit": 2.27, "Avg. Transfer-In": 0.10, "Avg. Peak-In": 7.5, "Avg. Target_NHPPD": 5.40, "Avg. Actual NHPPD": 8.34 },
+      { "Org_Descr_Lv4": "งานการพยาบาลจักษุ โสต นาสิก ลาริงซ์วิทยา", "Org_Descr_Lv5": "เฉลิมพระเกียรติ 3 (จักษุ 2 ชาย)", "Ward_Name": "Chalerm3", "Org_ID": "50000374", "NURSING_UNIT_CODE": "0406", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ/พิเศษ", "Avg. nurse_workhour": 92.6, "Avg. ยอดยกมา": 12.37, "Avg. Admit": 3.97, "Avg. Transfer-In": 0.04, "Avg. Peak-In": 16.4, "Avg. Target_NHPPD": 5.40, "Avg. Actual NHPPD": 6.19 },
+      { "Org_Descr_Lv4": "งานการพยาบาลจักษุ โสต นาสิก ลาริงซ์วิทยา", "Org_Descr_Lv5": "เฉลิมพระเกียรติ 4 (จักษุ 3 หญิง)", "Ward_Name": "Chalerm4", "Org_ID": "50000375", "NURSING_UNIT_CODE": "0407", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ/พิเศษ", "Avg. nurse_workhour": 89.4, "Avg. ยอดยกมา": 12.33, "Avg. Admit": 5.29, "Avg. Transfer-In": 0.03, "Avg. Peak-In": 17.6, "Avg. Target_NHPPD": 5.40, "Avg. Actual NHPPD": 5.79 },
+      { "Org_Descr_Lv4": "งานการพยาบาลจักษุ โสต นาสิก ลาริงซ์วิทยา", "Org_Descr_Lv5": "เฉลิมพระเกียรติ 5 (จักษุ 6)", "Ward_Name": "Chalerm5", "Org_ID": "50000376", "NURSING_UNIT_CODE": "0408", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 100.3, "Avg. ยอดยกมา": 9.69, "Avg. Admit": 5.78, "Avg. Transfer-In": 0.08, "Avg. Peak-In": 15.6, "Avg. Target_NHPPD": 5.40, "Avg. Actual NHPPD": 7.93 },
+      { "Org_Descr_Lv4": "งานการพยาบาลจักษุ โสต นาสิก ลาริงซ์วิทยา", "Org_Descr_Lv5": "นวมินทรบพิตรฯ 24 ใต้", "Ward_Name": "Navamindra24S", "Org_ID": "50000377", "NURSING_UNIT_CODE": "0409", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ/พิเศษ", "Avg. nurse_workhour": 112.5, "Avg. ยอดยกมา": 12.76, "Avg. Admit": 3.30, "Avg. Transfer-In": 0.11, "Avg. Peak-In": 16.2, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 7.09 },
+
+      { "Org_Descr_Lv4": "งานการพยาบาลตรวจรักษาผู้ป่วยนอก", "Org_Descr_Lv5": "นวมินทรบพิตรฯ 17ใต้", "Ward_Name": "Navamindra17S", "Org_ID": "50000439", "NURSING_UNIT_CODE": "0507", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 160.7, "Avg. ยอดยกมา": 16.13, "Avg. Admit": 4.03, "Avg. Transfer-In": 0.22, "Avg. Peak-In": 20.4, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 8.08 },
+
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "72/5 ตะวันออก", "Ward_Name": "72/5East", "Org_ID": "50002451", "NURSING_UNIT_CODE": "0803", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 140.6, "Avg. ยอดยกมา": 10.22, "Avg. Admit": 1.30, "Avg. Transfer-In": 0.18, "Avg. Peak-In": 11.7, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 12.26 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "72/9 ตะวันออกชาย", "Ward_Name": "72/9MaleEast", "Org_ID": "50000537", "NURSING_UNIT_CODE": "0806", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 105.5, "Avg. ยอดยกมา": 9.69, "Avg. Admit": 1.89, "Avg. Transfer-In": 0.06, "Avg. Peak-In": 11.6, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 9.73 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "72/9 ตะวันออกหญิง", "Ward_Name": "72/9FemaleEast", "Org_ID": "50000538", "NURSING_UNIT_CODE": "0807", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 99.6, "Avg. ยอดยกมา": 8.07, "Avg. Admit": 1.61, "Avg. Transfer-In": 0.03, "Avg. Peak-In": 9.7, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 10.62 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "84/4 ตะวันตก", "Ward_Name": "84/4West", "Org_ID": "50000557", "NURSING_UNIT_CODE": "0402", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 102.0, "Avg. ยอดยกมา": 10.59, "Avg. Admit": 2.05, "Avg. Transfer-In": 0.06, "Avg. Peak-In": 12.7, "Avg. Target_NHPPD": 5.70, "Avg. Actual NHPPD": 8.44 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "84/4 ตะวันออก", "Ward_Name": "84/4East", "Org_ID": "50000539", "NURSING_UNIT_CODE": "0808", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 103.9, "Avg. ยอดยกมา": 10.24, "Avg. Admit": 1.91, "Avg. Transfer-In": 0.10, "Avg. Peak-In": 12.2, "Avg. Target_NHPPD": 5.70, "Avg. Actual NHPPD": 8.84 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "84/5 ตะวันตก", "Ward_Name": "84/5West", "Org_ID": "50000540", "NURSING_UNIT_CODE": "0809", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 104.6, "Avg. ยอดยกมา": 11.73, "Avg. Admit": 2.74, "Avg. Transfer-In": 0.14, "Avg. Peak-In": 14.6, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 7.35 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "84/5 ตะวันออก", "Ward_Name": "84/5East", "Org_ID": "50000541", "NURSING_UNIT_CODE": "0810", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 90.8, "Avg. ยอดยกมา": 7.62, "Avg. Admit": 1.79, "Avg. Transfer-In": 0.16, "Avg. Peak-In": 9.6, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 10.25 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "84/6 ตะวันตก", "Ward_Name": "84/6West", "Org_ID": "50000542", "NURSING_UNIT_CODE": "0811", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 108.3, "Avg. ยอดยกมา": 9.59, "Avg. Admit": 2.34, "Avg. Transfer-In": 0.14, "Avg. Peak-In": 12.1, "Avg. Target_NHPPD": 5.70, "Avg. Actual NHPPD": 9.40 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "84/6 ตะวันออก", "Ward_Name": "84/6East", "Org_ID": "50000543", "NURSING_UNIT_CODE": "0812", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 105.7, "Avg. ยอดยกมา": 10.32, "Avg. Admit": 2.53, "Avg. Transfer-In": 0.17, "Avg. Peak-In": 13.0, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 8.49 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "84/7 ตะวันตก", "Ward_Name": "84/7West", "Org_ID": "50001576", "NURSING_UNIT_CODE": "0829", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 116.1, "Avg. ยอดยกมา": 9.95, "Avg. Admit": 2.14, "Avg. Transfer-In": 0.17, "Avg. Peak-In": 12.3, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 9.84 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "84/7 ตะวันออก", "Ward_Name": "84/7East", "Org_ID": "50000545", "NURSING_UNIT_CODE": "0814", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 114.5, "Avg. ยอดยกมา": 10.22, "Avg. Admit": 2.18, "Avg. Transfer-In": 0.61, "Avg. Peak-In": 13.0, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 9.27 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "84/8 ตะวันตก", "Ward_Name": "84/8West", "Org_ID": "50000546", "NURSING_UNIT_CODE": "0815", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 106.9, "Avg. ยอดยกมา": 11.07, "Avg. Admit": 2.67, "Avg. Transfer-In": 0.16, "Avg. Peak-In": 13.9, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 7.94 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "84/9 ตะวันออก", "Ward_Name": "84/9East", "Org_ID": "50000548", "NURSING_UNIT_CODE": "0817", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 130.2, "Avg. ยอดยกมา": 11.27, "Avg. Admit": 1.98, "Avg. Transfer-In": 0.06, "Avg. Peak-In": 13.3, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 9.91 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "เฉลิมพระเกียรติ 14 (กัลยาณิวัฒนา 3)", "Ward_Name": "Chalerm14", "Org_ID": "50003201", "NURSING_UNIT_CODE": "0830", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 140.9, "Avg. ยอดยกมา": 11.28, "Avg. Admit": 1.59, "Avg. Transfer-In": 0.12, "Avg. Peak-In": 13.0, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 11.06 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "เฉลิมพระเกียรติ 15", "Ward_Name": "Chalerm15", "Org_ID": "50000544", "NURSING_UNIT_CODE": "0813", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 102.7, "Avg. ยอดยกมา": 7.67, "Avg. Admit": 0.84, "Avg. Transfer-In": 0.09, "Avg. Peak-In": 8.6, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 12.27 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "เฉลิมพระเกียรติ 16", "Ward_Name": "Chalerm16", "Org_ID": "50000614", "NURSING_UNIT_CODE": "0828", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 110.4, "Avg. ยอดยกมา": 7.96, "Avg. Admit": 0.92, "Avg. Transfer-In": 0.12, "Avg. Peak-In": 9.0, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 12.65 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "นวมินทรบพิตรฯ 18 เหนือ", "Ward_Name": "Navamindra18N", "Org_ID": "50000554", "NURSING_UNIT_CODE": "0823", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 172.0, "Avg. ยอดยกมา": 17.96, "Avg. Admit": 1.68, "Avg. Transfer-In": 0.25, "Avg. Peak-In": 19.9, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 8.76 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "พิเศษอุบัติเหตุ 2", "Ward_Name": "Trauma2Privat", "Org_ID": "50000558", "NURSING_UNIT_CODE": "0827", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 97.1, "Avg. ยอดยกมา": 10.87, "Avg. Admit": 2.20, "Avg. Transfer-In": 0.34, "Avg. Peak-In": 13.4, "Avg. Target_NHPPD": 5.70, "Avg. Actual NHPPD": 7.49 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "มหิดลวรานุสสรณ์ 2", "Ward_Name": "Mahidolnusorn2", "Org_ID": "50000556", "NURSING_UNIT_CODE": "0825", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 86.3, "Avg. ยอดยกมา": 4.71, "Avg. Admit": 1.22, "Avg. Transfer-In": 0.05, "Avg. Peak-In": 6.0, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 15.42 },
+      { "Org_Descr_Lv4": "งานการพยาบาลผู้ป่วยพิเศษ", "Org_Descr_Lv5": "วิบุลลักสม์-ธนาคารไทยพาณิชย์ 3", "Ward_Name": "Vibullak3", "Org_ID": "50000547", "NURSING_UNIT_CODE": "0826", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 154.5, "Avg. ยอดยกมา": 14.75, "Avg. Admit": 1.57, "Avg. Transfer-In": 0.01, "Avg. Peak-In": 16.3, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 9.55 },
+
+      { "Org_Descr_Lv4": "งานการพยาบาลระบบหัวใจและหลอดเลือด", "Org_Descr_Lv5": "หอผู้ป่วยกึ่งวิกฤตฯ", "Ward_Name": "CardiacCenter8", "Org_ID": "50002254", "NURSING_UNIT_CODE": "1216", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "กึ่งวิกฤติ/เฉพาะทาง", "Avg. nurse_workhour": 142.4, "Avg. ยอดยกมา": 11.26, "Avg. Admit": 6.02, "Avg. Transfer-In": 0.83, "Avg. Peak-In": 18.1, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 8.85 },
+      { "Org_Descr_Lv4": "งานการพยาบาลระบบหัวใจและหลอดเลือด", "Org_Descr_Lv5": "หอผู้ป่วยวิกฤตฯ", "Ward_Name": "CardiacCenter5", "Org_ID": "50002253", "NURSING_UNIT_CODE": "1215", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "วิกฤติ", "Avg. nurse_workhour": 190.3, "Avg. ยอดยกมา": 4.59, "Avg. Admit": 0.29, "Avg. Transfer-In": 0.82, "Avg. Peak-In": 5.7, "Avg. Target_NHPPD": 19.50, "Avg. Actual NHPPD": 34.96 },
+
+      { "Org_Descr_Lv4": "งานการพยาบาลรังสีวิทยา", "Org_Descr_Lv5": "72/6 ตะวันออก", "Ward_Name": "72/6East", "Org_ID": "50000501", "NURSING_UNIT_CODE": "0908", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ/พิเศษ", "Avg. nurse_workhour": 105.9, "Avg. ยอดยกมา": 11.01, "Avg. Admit": 1.13, "Avg. Transfer-In": 0.11, "Avg. Peak-In": 12.3, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 9.02 },
+      { "Org_Descr_Lv4": "งานการพยาบาลรังสีวิทยา", "Org_Descr_Lv5": "72/9 ตะวันตก", "Ward_Name": "72/9West", "Org_ID": "50000500", "NURSING_UNIT_CODE": "0907", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ/พิเศษ", "Avg. nurse_workhour": 95.7, "Avg. ยอดยกมา": 8.35, "Avg. Admit": 1.69, "Avg. Transfer-In": 0.07, "Avg. Peak-In": 10.1, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 10.47 },
+      { "Org_Descr_Lv4": "งานการพยาบาลรังสีวิทยา", "Org_Descr_Lv5": "นวมินทรบพิตรฯ 17 เหนือ", "Ward_Name": "Navamindra17N", "Org_ID": "50000502", "NURSING_UNIT_CODE": "0909", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 119.8, "Avg. ยอดยกมา": 13.22, "Avg. Admit": 2.88, "Avg. Transfer-In": 0.08, "Avg. Peak-In": 16.2, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 7.53 },
+
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "72 ปี ชั้น 4 ประสาทศัลยศาสตร์ชาย", "Ward_Name": "72/4NeuroM", "Org_ID": "50001327", "NURSING_UNIT_CODE": "1027", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 155.8, "Avg. ยอดยกมา": 12.33, "Avg. Admit": 0.88, "Avg. Transfer-In": 0.66, "Avg. Peak-In": 13.9, "Avg. Target_NHPPD": 8.00, "Avg. Actual NHPPD": 11.80 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "72 ปี ชั้น 4 ประสาทศัลยศาสตร์หญิง", "Ward_Name": "72/4NeuroF", "Org_ID": "50000505", "NURSING_UNIT_CODE": "1002", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 164.6, "Avg. ยอดยกมา": 13.30, "Avg. Admit": 1.66, "Avg. Transfer-In": 1.00, "Avg. Peak-In": 16.0, "Avg. Target_NHPPD": 8.00, "Avg. Actual NHPPD": 10.66 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "72/7 ชายใต้", "Ward_Name": "72/7MaleSouth", "Org_ID": "50000506", "NURSING_UNIT_CODE": "1003", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 122.6, "Avg. ยอดยกมา": 11.52, "Avg. Admit": 1.92, "Avg. Transfer-In": 0.37, "Avg. Peak-In": 13.8, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 9.19 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "72/7 ชายเหนือ", "Ward_Name": "72/7MaleNorth", "Org_ID": "50000507", "NURSING_UNIT_CODE": "1004", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 125.7, "Avg. ยอดยกมา": 13.01, "Avg. Admit": 1.66, "Avg. Transfer-In": 0.34, "Avg. Peak-In": 15.0, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 8.51 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "72/7 หญิงใต้", "Ward_Name": "72/7FemaleSouth", "Org_ID": "50001328", "NURSING_UNIT_CODE": "1028", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 126.6, "Avg. ยอดยกมา": 13.42, "Avg. Admit": 1.85, "Avg. Transfer-In": 0.38, "Avg. Peak-In": 15.6, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 8.19 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "72/7 หญิงเหนือ", "Ward_Name": "72/7FemaleNorth", "Org_ID": "50000508", "NURSING_UNIT_CODE": "1005", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 130.1, "Avg. ยอดยกมา": 13.22, "Avg. Admit": 1.78, "Avg. Transfer-In": 0.33, "Avg. Peak-In": 15.3, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 8.60 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "72/8 ตะวันตก", "Ward_Name": "72/8West", "Org_ID": "50000509", "NURSING_UNIT_CODE": "1006", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ/พิเศษ", "Avg. nurse_workhour": 114.6, "Avg. ยอดยกมา": 12.96, "Avg. Admit": 2.09, "Avg. Transfer-In": 0.23, "Avg. Peak-In": 15.3, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 7.71 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "72/8 ตะวันออก", "Ward_Name": "72/8East", "Org_ID": "50000510", "NURSING_UNIT_CODE": "1007", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ/พิเศษ", "Avg. nurse_workhour": 111.4, "Avg. ยอดยกมา": 13.29, "Avg. Admit": 1.97, "Avg. Transfer-In": 0.40, "Avg. Peak-In": 15.7, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 7.26 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "84/2 ตะวันตก (Transplant)", "Ward_Name": "84/2West", "Org_ID": "50000511", "NURSING_UNIT_CODE": "1008", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "กึ่งวิกฤติ/เฉพาะทาง", "Avg. nurse_workhour": 122.0, "Avg. ยอดยกมา": 5.83, "Avg. Admit": 0.70, "Avg. Transfer-In": 0.11, "Avg. Peak-In": 6.6, "Avg. Target_NHPPD": 14.70, "Avg. Actual NHPPD": 19.46 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "84/3 ตะวันตกใต้", "Ward_Name": "84/3SouthWest", "Org_ID": "50000512", "NURSING_UNIT_CODE": "1009", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 127.3, "Avg. ยอดยกมา": 13.58, "Avg. Admit": 2.11, "Avg. Transfer-In": 0.16, "Avg. Peak-In": 15.8, "Avg. Target_NHPPD": 5.70, "Avg. Actual NHPPD": 8.24 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "84/3 ตะวันตกเหนือ (ตั้งตรงจิตร 2)", "Ward_Name": "84/3NorthWest", "Org_ID": "50000513", "NURSING_UNIT_CODE": "1010", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 170.5, "Avg. ยอดยกมา": 14.29, "Avg. Admit": 1.58, "Avg. Transfer-In": 1.13, "Avg. Peak-In": 17.0, "Avg. Target_NHPPD": 8.00, "Avg. Actual NHPPD": 10.29 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "84/8 ตะวันออก", "Ward_Name": "84/8East", "Org_ID": "50000514", "NURSING_UNIT_CODE": "1011", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 117.1, "Avg. ยอดยกมา": 10.44, "Avg. Admit": 2.49, "Avg. Transfer-In": 0.17, "Avg. Peak-In": 13.1, "Avg. Target_NHPPD": 5.70, "Avg. Actual NHPPD": 9.43 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "ICU ตั้งตรงจิตร 1", "Ward_Name": "ICUCVT", "Org_ID": "50000515", "NURSING_UNIT_CODE": "1012", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "วิกฤติ", "Avg. nurse_workhour": 318.2, "Avg. ยอดยกมา": 7.36, "Avg. Admit": 0.21, "Avg. Transfer-In": 2.12, "Avg. Peak-In": 9.7, "Avg. Target_NHPPD": 19.50, "Avg. Actual NHPPD": 33.85 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "ICU ประสาทศัลยศาสตร์", "Ward_Name": "ICUNeuro", "Org_ID": "50000516", "NURSING_UNIT_CODE": "1013", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "วิกฤติ", "Avg. nurse_workhour": 218.9, "Avg. ยอดยกมา": 6.19, "Avg. Admit": 0.27, "Avg. Transfer-In": 2.40, "Avg. Peak-In": 8.9, "Avg. Target_NHPPD": 19.50, "Avg. Actual NHPPD": 27.51 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "ICU อินทรสุขศรี", "Ward_Name": "ICUIntrasuksri", "Org_ID": "50000519", "NURSING_UNIT_CODE": "1016", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "วิกฤติ", "Avg. nurse_workhour": 128.8, "Avg. ยอดยกมา": 3.63, "Avg. Admit": 0.10, "Avg. Transfer-In": 0.48, "Avg. Peak-In": 4.2, "Avg. Target_NHPPD": 19.50, "Avg. Actual NHPPD": 35.64 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "ICU อุบัติเหตุ", "Ward_Name": "ICUTrauma", "Org_ID": "50000520", "NURSING_UNIT_CODE": "1017", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "วิกฤติ", "Avg. nurse_workhour": 153.8, "Avg. ยอดยกมา": 4.95, "Avg. Admit": 0.67, "Avg. Transfer-In": 0.11, "Avg. Peak-In": 5.7, "Avg. Target_NHPPD": 19.50, "Avg. Actual NHPPD": 29.44 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "เฉลิมพระเกียรติ 7 ใต้ (มหิดลบำเพ็ญ 3)", "Ward_Name": "Chalerm7South", "Org_ID": "50000524", "NURSING_UNIT_CODE": "1021", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 169.3, "Avg. ยอดยกมา": 17.57, "Avg. Admit": 1.60, "Avg. Transfer-In": 0.30, "Avg. Peak-In": 19.5, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 8.96 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "เฉลิมพระเกียรติ 7 เหนือ (มหิดลบำเพ็ญ 2)", "Ward_Name": "Chalerm7North", "Org_ID": "50000523", "NURSING_UNIT_CODE": "1020", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 149.7, "Avg. ยอดยกมา": 15.64, "Avg. Admit": 3.09, "Avg. Transfer-In": 0.25, "Avg. Peak-In": 19.0, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 8.22 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "เฉลิมพระเกียรติ 10 ใต้ (มหิดลบำเพ็ญ 1)", "Ward_Name": "Chalerm10South", "Org_ID": "50000522", "NURSING_UNIT_CODE": "1019", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 162.2, "Avg. ยอดยกมา": 18.76, "Avg. Admit": 2.09, "Avg. Transfer-In": 0.32, "Avg. Peak-In": 21.2, "Avg. Target_NHPPD": 5.70, "Avg. Actual NHPPD": 7.82 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "เฉลิมพระเกียรติ 11 (เวชศาสตร์ฟื้นฟู)", "Ward_Name": "Chalerm11", "Org_ID": "50000525", "NURSING_UNIT_CODE": "1022", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ/สามัญ", "Avg. nurse_workhour": 141.5, "Avg. ยอดยกมา": 17.20, "Avg. Admit": 0.67, "Avg. Transfer-In": 0.22, "Avg. Peak-In": 18.1, "Avg. Target_NHPPD": 5.70, "Avg. Actual NHPPD": 8.16 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "นวมินทรบพิตรฯ 24 เหนือ", "Ward_Name": "Navamindra24N", "Org_ID": "50000526", "NURSING_UNIT_CODE": "1023", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ/สามัญ", "Avg. nurse_workhour": 129.8, "Avg. ยอดยกมา": 12.95, "Avg. Admit": 1.65, "Avg. Transfer-In": 0.16, "Avg. Peak-In": 14.8, "Avg. Target_NHPPD": 5.70, "Avg. Actual NHPPD": 8.98 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "หอผู้ป่วย ผู้บาดเจ็บกระดูกสันหลัง", "Ward_Name": "Spinalinjury", "Org_ID": "50000521", "NURSING_UNIT_CODE": "1018", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ/สามัญ", "Avg. nurse_workhour": 141.9, "Avg. ยอดยกมา": 12.38, "Avg. Admit": 0.76, "Avg. Transfer-In": 0.22, "Avg. Peak-In": 13.4, "Avg. Target_NHPPD": 7.80, "Avg. Actual NHPPD": 10.74 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "อุบัติเหตุ 3 พิเศษ", "Ward_Name": "Trauma3Private", "Org_ID": "50000527", "NURSING_UNIT_CODE": "1024", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 114.2, "Avg. ยอดยกมา": 9.23, "Avg. Admit": 1.87, "Avg. Transfer-In": 0.28, "Avg. Peak-In": 11.4, "Avg. Target_NHPPD": 5.70, "Avg. Actual NHPPD": 10.51 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "อุบัติเหตุ 3 สามัญ", "Ward_Name": "Trauma3ordinary", "Org_ID": "50000528", "NURSING_UNIT_CODE": "1025", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 208.8, "Avg. ยอดยกมา": 16.56, "Avg. Admit": 2.37, "Avg. Transfer-In": 0.58, "Avg. Peak-In": 19.5, "Avg. Target_NHPPD": 8.00, "Avg. Actual NHPPD": 11.03 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "อุบัติเหตุ 4 (Burn Unit)", "Ward_Name": "Trauma4", "Org_ID": "50000529", "NURSING_UNIT_CODE": "1026", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ/สามัญ", "Avg. nurse_workhour": 121.0, "Avg. ยอดยกมา": 4.93, "Avg. Admit": 0.12, "Avg. Transfer-In": 0.02, "Avg. Peak-In": 5.1, "Avg. Target_NHPPD": 17.40, "Avg. Actual NHPPD": 25.00 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "ไอซียูสยามินทร์", "Ward_Name": "ICUSayamin", "Org_ID": "50000517", "NURSING_UNIT_CODE": "1014", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "วิกฤติ", "Avg. nurse_workhour": 156.1, "Avg. ยอดยกมา": 4.36, "Avg. Admit": 0.15, "Avg. Transfer-In": 1.29, "Avg. Peak-In": 5.8, "Avg. Target_NHPPD": 19.50, "Avg. Actual NHPPD": 28.77 },
+      { "Org_Descr_Lv4": "งานการพยาบาลศัลย์และศัลยศาสตร์ออร์โธฯ", "Org_Descr_Lv5": "ไอซียูสลาด-สำอางค์", "Ward_Name": "ICUSlard-Samau", "Org_ID": "50000518", "NURSING_UNIT_CODE": "1015", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "วิกฤติ", "Avg. nurse_workhour": 167.2, "Avg. ยอดยกมา": 4.67, "Avg. Admit": 0.12, "Avg. Transfer-In": 1.23, "Avg. Peak-In": 6.0, "Avg. Target_NHPPD": 19.50, "Avg. Actual NHPPD": 29.53 },
+
+      { "Org_Descr_Lv4": "งานการพยาบาลศูนย์วิทยาการผู้สูงอายุ", "Org_Descr_Lv5": "หอผู้ป่วยใน 1 อาคาร D ชั้น 2", "Ward_Name": "IMCD-2", "Org_ID": "50004502", "NURSING_UNIT_CODE": "7000", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": null, "Avg. ยอดยกมา": 18.04, "Avg. Admit": 0.41, "Avg. Transfer-In": 0.00, "Avg. Peak-In": 18.5, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": null },
+      { "Org_Descr_Lv4": "งานการพยาบาลศูนย์วิทยาการผู้สูงอายุ", "Org_Descr_Lv5": "หอผู้ป่วยใน 1 อาคาร D ชั้น 3", "Ward_Name": "IMCD-3", "Org_ID": "50004503", "NURSING_UNIT_CODE": "7001", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": null, "Avg. ยอดยกมา": 0.00, "Avg. Admit": 0.00, "Avg. Transfer-In": 0.00, "Avg. Peak-In": 0.0, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": null },
+
+      { "Org_Descr_Lv4": "งานการพยาบาลสูติศาสตร์-นรีเวชวิทยา", "Org_Descr_Lv5": "พระศรีฯ 4", "Ward_Name": "Phrasri4Labor", "Org_ID": "50000393", "NURSING_UNIT_CODE": "1115", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "ห้องคลอด", "Avg. nurse_workhour": 276.4, "Avg. ยอดยกมา": 5.74, "Avg. Admit": 9.25, "Avg. Transfer-In": 0.30, "Avg. Peak-In": 15.3, "Avg. Target_NHPPD": 10.00, "Avg. Actual NHPPD": 20.18 },
+      { "Org_Descr_Lv4": "งานการพยาบาลสูติศาสตร์-นรีเวชวิทยา", "Org_Descr_Lv5": "พระศรีฯ 4/2", "Ward_Name": "Phrasri4Septic", "Org_ID": "50000396", "NURSING_UNIT_CODE": "1118", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "ห้องคลอด", "Avg. nurse_workhour": 122.6, "Avg. ยอดยกมา": 3.26, "Avg. Admit": 3.11, "Avg. Transfer-In": 0.17, "Avg. Peak-In": 6.5, "Avg. Target_NHPPD": 10.00, "Avg. Actual NHPPD": 23.19 },
+      { "Org_Descr_Lv4": "งานการพยาบาลสูติศาสตร์-นรีเวชวิทยา", "Org_Descr_Lv5": "พระศรีฯ 8/1", "Ward_Name": "Phrasri8/1", "Org_ID": "50001851", "NURSING_UNIT_CODE": "1125", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "Crib/พิเศษ", "Avg. nurse_workhour": 114.8, "Avg. ยอดยกมา": 12.11, "Avg. Admit": 1.23, "Avg. Transfer-In": 2.95, "Avg. Peak-In": 16.3, "Avg. Target_NHPPD": 5.70, "Avg. Actual NHPPD": 7.84 },
+      { "Org_Descr_Lv4": "งานการพยาบาลสูติศาสตร์-นรีเวชวิทยา", "Org_Descr_Lv5": "พระศรีฯ 8/2", "Ward_Name": "Phrasri8/2Labor", "Org_ID": "50000392", "NURSING_UNIT_CODE": "1114", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "ห้องคลอด", "Avg. nurse_workhour": 159.8, "Avg. ยอดยกมา": 2.99, "Avg. Admit": 4.53, "Avg. Transfer-In": 0.24, "Avg. Peak-In": 7.8, "Avg. Target_NHPPD": 10.00, "Avg. Actual NHPPD": 28.58 },
+      { "Org_Descr_Lv4": "งานการพยาบาลสูติศาสตร์-นรีเวชวิทยา", "Org_Descr_Lv5": "พระศรีฯ 9/1", "Ward_Name": "Phrasri9/1", "Org_ID": "50000397", "NURSING_UNIT_CODE": "1119", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "Crib/พิเศษ", "Avg. nurse_workhour": 89.3, "Avg. ยอดยกมา": 9.00, "Avg. Admit": 0.03, "Avg. Transfer-In": 3.46, "Avg. Peak-In": 12.5, "Avg. Target_NHPPD": 5.40, "Avg. Actual NHPPD": 8.39 },
+      { "Org_Descr_Lv4": "งานการพยาบาลสูติศาสตร์-นรีเวชวิทยา", "Org_Descr_Lv5": "พระศรีฯ 10/1", "Ward_Name": "Phrasri10/1", "Org_ID": "50000382", "NURSING_UNIT_CODE": "1104", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "Crib/พิเศษ", "Avg. nurse_workhour": 89.4, "Avg. ยอดยกมา": 8.65, "Avg. Admit": 0.20, "Avg. Transfer-In": 2.97, "Avg. Peak-In": 11.8, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 9.07 },
+      { "Org_Descr_Lv4": "งานการพยาบาลสูติศาสตร์-นรีเวชวิทยา", "Org_Descr_Lv5": "พระศรีฯ 10/3", "Ward_Name": "Phrasri10/3", "Org_ID": "50000395", "NURSING_UNIT_CODE": "1117", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "Crib/พิเศษ", "Avg. nurse_workhour": 86.2, "Avg. ยอดยกมา": 6.10, "Avg. Admit": 0.15, "Avg. Transfer-In": 2.34, "Avg. Peak-In": 8.6, "Avg. Target_NHPPD": 5.70, "Avg. Actual NHPPD": 13.08 },
+      { "Org_Descr_Lv4": "งานการพยาบาลสูติศาสตร์-นรีเวชวิทยา", "Org_Descr_Lv5": "พระศรีฯ 11/1", "Ward_Name": "Phrasri11/1", "Org_ID": "50000384", "NURSING_UNIT_CODE": "1106", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 111.5, "Avg. ยอดยกมา": 11.54, "Avg. Admit": 3.11, "Avg. Transfer-In": 0.19, "Avg. Peak-In": 14.8, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 8.04 },
+      { "Org_Descr_Lv4": "งานการพยาบาลสูติศาสตร์-นรีเวชวิทยา", "Org_Descr_Lv5": "พระศรีฯ 12/1", "Ward_Name": "Phrasri12/1", "Org_ID": "50000385", "NURSING_UNIT_CODE": "1107", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 117.0, "Avg. ยอดยกมา": 9.09, "Avg. Admit": 3.66, "Avg. Transfer-In": 0.07, "Avg. Peak-In": 12.8, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 10.26 },
+      { "Org_Descr_Lv4": "งานการพยาบาลสูติศาสตร์-นรีเวชวิทยา", "Org_Descr_Lv5": "พระศรีฯ 12/2", "Ward_Name": "Phrasri12/2", "Org_ID": "50001152", "NURSING_UNIT_CODE": "1102", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 103.6, "Avg. ยอดยกมา": 7.78, "Avg. Admit": 4.33, "Avg. Transfer-In": 0.09, "Avg. Peak-In": 12.2, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 10.87 },
+      { "Org_Descr_Lv4": "งานการพยาบาลสูติศาสตร์-นรีเวชวิทยา", "Org_Descr_Lv5": "พระศรีฯ 13/1", "Ward_Name": "Phrasri13/1", "Org_ID": "50000386", "NURSING_UNIT_CODE": "1108", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "Crib/พิเศษ", "Avg. nurse_workhour": 138.2, "Avg. ยอดยกมา": 10.92, "Avg. Admit": 1.23, "Avg. Transfer-In": 0.14, "Avg. Peak-In": 12.3, "Avg. Target_NHPPD": 5.70, "Avg. Actual NHPPD": 11.64 },
+      { "Org_Descr_Lv4": "งานการพยาบาลสูติศาสตร์-นรีเวชวิทยา", "Org_Descr_Lv5": "พระศรีฯ 13/2", "Ward_Name": "Phrasri13/2", "Org_ID": "50000387", "NURSING_UNIT_CODE": "1109", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 89.5, "Avg. ยอดยกมา": 5.08, "Avg. Admit": 1.64, "Avg. Transfer-In": 0.03, "Avg. Peak-In": 6.8, "Avg. Target_NHPPD": 5.70, "Avg. Actual NHPPD": 16.30 },
+      { "Org_Descr_Lv4": "งานการพยาบาลสูติศาสตร์-นรีเวชวิทยา", "Org_Descr_Lv5": "พระศรีฯ 14/1", "Ward_Name": "Phrasri14/1", "Org_ID": "50000388", "NURSING_UNIT_CODE": "1110", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 101.8, "Avg. ยอดยกมา": 10.39, "Avg. Admit": 3.23, "Avg. Transfer-In": 0.13, "Avg. Peak-In": 13.8, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 7.84 },
+      { "Org_Descr_Lv4": "งานการพยาบาลสูติศาสตร์-นรีเวชวิทยา", "Org_Descr_Lv5": "พระศรีฯ 14/2", "Ward_Name": "Phrasri14/2", "Org_ID": "50000389", "NURSING_UNIT_CODE": "1111", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "Crib/พิเศษ", "Avg. nurse_workhour": 99.5, "Avg. ยอดยกมา": 11.97, "Avg. Admit": 0.52, "Avg. Transfer-In": 4.01, "Avg. Peak-In": 16.5, "Avg. Target_NHPPD": 5.70, "Avg. Actual NHPPD": 6.53 },
+
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "84/10 ตะวันตก", "Ward_Name": "84/10West", "Org_ID": "50000407", "NURSING_UNIT_CODE": "1204", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 141.2, "Avg. ยอดยกมา": 11.90, "Avg. Admit": 3.06, "Avg. Transfer-In": 0.05, "Avg. Peak-In": 15.0, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 9.57 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "84/10 ตะวันออก", "Ward_Name": "84/10East", "Org_ID": "50000408", "NURSING_UNIT_CODE": "1205", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 137.6, "Avg. ยอดยกมา": 11.04, "Avg. Admit": 2.74, "Avg. Transfer-In": 0.02, "Avg. Peak-In": 13.8, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 10.18 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "Siriraj Acute Stroke Unit", "Ward_Name": "StrokeUnit", "Org_ID": "50000406", "NURSING_UNIT_CODE": "1203", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "วิกฤติ/สามัญ", "Avg. nurse_workhour": 302.1, "Avg. ยอดยกมา": 12.40, "Avg. Admit": 2.47, "Avg. Transfer-In": 0.18, "Avg. Peak-In": 15.0, "Avg. Target_NHPPD": 14.50, "Avg. Actual NHPPD": 20.68 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "นวมินทรบพิตรฯ 18 ใต้", "Ward_Name": "Navamindra18S", "Org_ID": "50002626", "NURSING_UNIT_CODE": "1229", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "พิเศษ", "Avg. nurse_workhour": 164.2, "Avg. ยอดยกมา": 17.92, "Avg. Admit": 1.82, "Avg. Transfer-In": 0.23, "Avg. Peak-In": 20.0, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 8.31 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "นวมินทรบพิตรฯ 19 ใต้", "Ward_Name": "Navamindra19S", "Org_ID": "50000424", "NURSING_UNIT_CODE": "1221", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 210.9, "Avg. ยอดยกมา": 19.67, "Avg. Admit": 1.06, "Avg. Transfer-In": 0.37, "Avg. Peak-In": 21.1, "Avg. Target_NHPPD": 8.00, "Avg. Actual NHPPD": 10.02 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "นวมินทรบพิตรฯ 19 เหนือ", "Ward_Name": "Navamindra19N", "Org_ID": "50000421", "NURSING_UNIT_CODE": "1218", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 220.4, "Avg. ยอดยกมา": 19.65, "Avg. Admit": 1.20, "Avg. Transfer-In": 0.40, "Avg. Peak-In": 21.2, "Avg. Target_NHPPD": 8.00, "Avg. Actual NHPPD": 10.40 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "นวมินทรบพิตรฯ 20 ใต้", "Ward_Name": "Navamindra20S", "Org_ID": "50000420", "NURSING_UNIT_CODE": "1217", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 213.0, "Avg. ยอดยกมา": 19.69, "Avg. Admit": 1.14, "Avg. Transfer-In": 0.50, "Avg. Peak-In": 21.3, "Avg. Target_NHPPD": 8.00, "Avg. Actual NHPPD": 10.01 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "นวมินทรบพิตรฯ 20 เหนือ", "Ward_Name": "Navamindra20N", "Org_ID": "50000425", "NURSING_UNIT_CODE": "1222", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 210.3, "Avg. ยอดยกมา": 19.65, "Avg. Admit": 1.29, "Avg. Transfer-In": 0.49, "Avg. Peak-In": 21.4, "Avg. Target_NHPPD": 8.00, "Avg. Actual NHPPD": 9.84 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "นวมินทรบพิตรฯ 21 ใต้", "Ward_Name": "Navamindra21S", "Org_ID": "50000428", "NURSING_UNIT_CODE": "1225", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 209.3, "Avg. ยอดยกมา": 19.51, "Avg. Admit": 1.18, "Avg. Transfer-In": 0.47, "Avg. Peak-In": 21.2, "Avg. Target_NHPPD": 8.00, "Avg. Actual NHPPD": 9.91 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "นวมินทรบพิตรฯ 21 เหนือ", "Ward_Name": "Navamindra21N", "Org_ID": "50000423", "NURSING_UNIT_CODE": "1220", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 221.6, "Avg. ยอดยกมา": 19.53, "Avg. Admit": 1.34, "Avg. Transfer-In": 0.60, "Avg. Peak-In": 21.5, "Avg. Target_NHPPD": 8.00, "Avg. Actual NHPPD": 10.34 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "นวมินทรบพิตรฯ 22 ใต้", "Ward_Name": "Navamindra22S", "Org_ID": "50000422", "NURSING_UNIT_CODE": "1219", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 219.2, "Avg. ยอดยกมา": 19.65, "Avg. Admit": 1.19, "Avg. Transfer-In": 0.57, "Avg. Peak-In": 21.4, "Avg. Target_NHPPD": 8.00, "Avg. Actual NHPPD": 10.27 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "นวมินทรบพิตรฯ 22 เหนือ", "Ward_Name": "Navamindra22N", "Org_ID": "50000429", "NURSING_UNIT_CODE": "1226", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 207.9, "Avg. ยอดยกมา": 19.60, "Avg. Admit": 1.19, "Avg. Transfer-In": 0.53, "Avg. Peak-In": 21.3, "Avg. Target_NHPPD": 8.00, "Avg. Actual NHPPD": 9.78 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "นวมินทรบพิตรฯ 23 ใต้", "Ward_Name": "Navamindra23S", "Org_ID": "50000426", "NURSING_UNIT_CODE": "1223", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 142.4, "Avg. ยอดยกมา": 14.44, "Avg. Admit": 3.54, "Avg. Transfer-In": 0.10, "Avg. Peak-In": 18.1, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 7.98 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "นวมินทรบพิตรฯ 23 เหนือ", "Ward_Name": "Navamindra23N", "Org_ID": "50000427", "NURSING_UNIT_CODE": "1224", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 135.2, "Avg. ยอดยกมา": 12.47, "Avg. Admit": 3.34, "Avg. Transfer-In": 0.10, "Avg. Peak-In": 15.9, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 8.89 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "ประเสริฐ กังสดาลย์", "Ward_Name": "Navamindra16S", "Org_ID": "50000413", "NURSING_UNIT_CODE": "1210", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 150.9, "Avg. ยอดยกมา": 16.28, "Avg. Admit": 1.38, "Avg. Transfer-In": 0.06, "Avg. Peak-In": 17.7, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 8.60 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "หน่วยปลูกถ่ายไขกระดูก", "Ward_Name": "Asdang7S", "Org_ID": "50000415", "NURSING_UNIT_CODE": "1228", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "กึ่งวิกฤติ/เฉพาะทาง", "Avg. nurse_workhour": 188.7, "Avg. ยอดยกมา": 3.38, "Avg. Admit": 0.16, "Avg. Transfer-In": 0.01, "Avg. Peak-In": 3.6, "Avg. Target_NHPPD": 17.40, "Avg. Actual NHPPD": 54.57 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "หน่วยปลูกถ่ายไขกระดูก", "Ward_Name": "Chalerm6S(BMBT", "Org_ID": "50000415", "NURSING_UNIT_CODE": "1212", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "กึ่งวิกฤติ/เฉพาะทาง", "Avg. nurse_workhour": 188.7, "Avg. ยอดยกมา": 4.25, "Avg. Admit": 0.25, "Avg. Transfer-In": 0.04, "Avg. Peak-In": 4.5, "Avg. Target_NHPPD": 17.40, "Avg. Actual NHPPD": 43.06 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "หอผู้ป่วย สมภพ เรืองตระกูล", "Ward_Name": "Navamindra16N", "Org_ID": "50003951", "NURSING_UNIT_CODE": "1213", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 111.8, "Avg. ยอดยกมา": 9.19, "Avg. Admit": 1.53, "Avg. Transfer-In": 0.04, "Avg. Peak-In": 10.8, "Avg. Target_NHPPD": 6.00, "Avg. Actual NHPPD": 10.96 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "หอผู้ป่วยประสาทวิทยาตึก72ปีชั้น10ตะวันตก", "Ward_Name": "NeurologyWard", "Org_ID": "50004726", "NURSING_UNIT_CODE": "1243", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "กึ่งวิกฤติ/เฉพาะทาง", "Avg. nurse_workhour": 118.9, "Avg. ยอดยกมา": 6.50, "Avg. Admit": 1.49, "Avg. Transfer-In": 0.20, "Avg. Peak-In": 8.2, "Avg. Target_NHPPD": 6.40, "Avg. Actual NHPPD": 16.12 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "หอผู้ป่วยแยกโรค ทองคำ เมฆโต", "Ward_Name": "TongkamMekto", "Org_ID": "50002702", "NURSING_UNIT_CODE": "1230", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "กึ่งวิกฤติ/เฉพาะทาง", "Avg. nurse_workhour": 84.9, "Avg. ยอดยกมา": 3.61, "Avg. Admit": 0.41, "Avg. Transfer-In": 0.10, "Avg. Peak-In": 4.1, "Avg. Target_NHPPD": 10.00, "Avg. Actual NHPPD": 23.08 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "หอผู้ป่วยโรคไต สง่า นิลวรางกูร", "Ward_Name": "Navamindra10S", "Org_ID": "50000414", "NURSING_UNIT_CODE": "1211", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "สามัญ", "Avg. nurse_workhour": 288.1, "Avg. ยอดยกมา": 5.49, "Avg. Admit": 0.98, "Avg. Transfer-In": 0.09, "Avg. Peak-In": 6.6, "Avg. Target_NHPPD": 5.70, "Avg. Actual NHPPD": 45.56 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "หอผู้ป่วยวิกฤต 72 ปี ชั้น 5 ตะวันตก", "Ward_Name": "72/5West", "Org_ID": "50001202", "NURSING_UNIT_CODE": "1231", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "วิกฤติ", "Avg. nurse_workhour": 181.4, "Avg. ยอดยกมา": 6.17, "Avg. Admit": 0.25, "Avg. Transfer-In": 0.12, "Avg. Peak-In": 6.5, "Avg. Target_NHPPD": 19.50, "Avg. Actual NHPPD": 28.02 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "หอมัธยาภิบาลโรคหัวใจ", "Ward_Name": "ICCU", "Org_ID": "50000410", "NURSING_UNIT_CODE": "1207", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "กึ่งวิกฤติ/เฉพาะทาง", "Avg. nurse_workhour": 144.6, "Avg. ยอดยกมา": 7.31, "Avg. Admit": 0.78, "Avg. Transfer-In": 0.89, "Avg. Peak-In": 9.0, "Avg. Target_NHPPD": 12.70, "Avg. Actual NHPPD": 16.42 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "หออภิบาลการหายใจ", "Ward_Name": "RCU", "Org_ID": "50000412", "NURSING_UNIT_CODE": "1209", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "วิกฤติ", "Avg. nurse_workhour": 252.0, "Avg. ยอดยกมา": 8.71, "Avg. Admit": 0.45, "Avg. Transfer-In": 0.26, "Avg. Peak-In": 9.4, "Avg. Target_NHPPD": 19.50, "Avg. Actual NHPPD": 27.00 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "หออภิบาลโรคหัวใจ", "Ward_Name": "CCU", "Org_ID": "50000409", "NURSING_UNIT_CODE": "1206", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "วิกฤติ", "Avg. nurse_workhour": 178.7, "Avg. ยอดยกมา": 4.43, "Avg. Admit": 0.56, "Avg. Transfer-In": 0.44, "Avg. Peak-In": 5.4, "Avg. Target_NHPPD": 19.50, "Avg. Actual NHPPD": 34.30 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "หออภิบาลอายุรศาสตร์ 1", "Ward_Name": "ICUMed1", "Org_ID": "50000405", "NURSING_UNIT_CODE": "1202", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "วิกฤติ", "Avg. nurse_workhour": 229.7, "Avg. ยอดยกมา": 7.45, "Avg. Admit": 0.34, "Avg. Transfer-In": 0.35, "Avg. Peak-In": 8.1, "Avg. Target_NHPPD": 19.50, "Avg. Actual NHPPD": 28.47 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "หออภิบาลอายุรศาสตร์ 2", "Ward_Name": "ICUMed2", "Org_ID": "50001701", "NURSING_UNIT_CODE": "1227", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "วิกฤติ", "Avg. nurse_workhour": 229.2, "Avg. ยอดยกมา": 7.75, "Avg. Admit": 0.49, "Avg. Transfer-In": 0.36, "Avg. Peak-In": 8.6, "Avg. Target_NHPPD": 19.50, "Avg. Actual NHPPD": 26.86 },
+      { "Org_Descr_Lv4": "งานการพยาบาลอายุรศาสตร์และจิตเวชศาสตร์", "Org_Descr_Lv5": "หออภิบาลอายุรศาสตร์ 3", "Ward_Name": "ICUMed3", "Org_ID": "50004727", "NURSING_UNIT_CODE": "1244", "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": "วิกฤติ", "Avg. nurse_workhour": 162.8, "Avg. ยอดยกมา": 4.69, "Avg. Admit": 0.24, "Avg. Transfer-In": 0.25, "Avg. Peak-In": 5.2, "Avg. Target_NHPPD": 19.50, "Avg. Actual NHPPD": 31.82 }
+    ];
+
+    const STORAGE_KEY = 'mu_nhppd_dashboard_data_v1';
+    const COLUMNS = [
+      "Org_Descr_Lv4", "Org_Descr_Lv5", "Ward_Name", "Org_ID", "NURSING_UNIT_CODE",
+      "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)", "Avg. nurse_workhour", "Avg. ยอดยกมา",
+      "Avg. Admit", "Avg. Transfer-In", "Avg. Peak-In", "Avg. Target_NHPPD", "Avg. Actual NHPPD"
+    ];
+
+    let appData = loadData();
+    let tableSort = { key: null, dir: 'asc' };
+    let charts = { type: null, dept: null, ward: null };
+
+    if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') {
+      Chart.register(ChartDataLabels);
+    }
+
+    function cloneInitial() {
+      return INITIAL_DATA.map((row, idx) => ({ ...row, _id: idx }));
+    }
+
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed.map((r, i) => ({ ...r, _id: i }));
+          }
+        }
+      } catch (e) { console.warn('LocalStorage read failed', e); }
+      return cloneInitial();
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (e) { console.warn('LocalStorage write failed', e); }
+    }
+
+    function resetDefaultData() {
+      if (!confirm('ต้องการคืนค่าข้อมูลทั้งหมดกลับเป็นข้อมูลตั้งต้น (123 หอผู้ป่วย) หรือไม่?')) return;
+      appData = cloneInitial();
+      saveData();
+      resetFilters();
+      showToast('คืนค่าข้อมูลตั้งต้นเรียบร้อยแล้ว');
+    }
+
+    function numOrNull(v) {
+      if (v === null || v === undefined || v === '' || v === '-') return null;
+      const n = Number(String(v).replace(/,/g, '').trim());
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function fmt(n, decimals = 2) {
+      if (n === null || n === undefined || !Number.isFinite(n)) return '-';
+      return n.toLocaleString('th-TH', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+
+    function mean(arr) {
+      const valid = arr.filter(v => v !== null && v !== undefined && Number.isFinite(v));
+      if (!valid.length) return null;
+      return valid.reduce((a, b) => a + b, 0) / valid.length;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => { t.style.display = 'none'; }, 3200);
+    }
+
+    const elDept = document.getElementById('filterDept');
+    const elType = document.getElementById('filterType');
+    const elWard = document.getElementById('filterWard');
+    const elSearch = document.getElementById('searchBox');
+
+    function populateSelect(selectEl, items, currentVal, allLabel) {
+      selectEl.innerHTML = '';
+      const optAll = document.createElement('option');
+      optAll.value = '';
+      optAll.textContent = `${allLabel} (${items.length})`;
+      selectEl.appendChild(optAll);
+
+      items.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.value;
+        opt.textContent = item.label;
+        selectEl.appendChild(opt);
+      });
+
+      const exists = items.some(i => i.value === currentVal);
+      selectEl.value = exists ? currentVal : '';
+    }
+
+    function syncCascadingFilters() {
+      let selectedDept = elDept.value;
+      let selectedType = elType.value;
+      let selectedWard = elWard.value;
+
+      const deptMap = new Map();
+      appData.forEach(r => {
+        const d = r["Org_Descr_Lv4"] || '';
+        deptMap.set(d, (deptMap.get(d) || 0) + 1);
+      });
+      const deptItems = Array.from(deptMap.keys())
+        .sort((a, b) => a.localeCompare(b, 'th'))
+        .map(d => ({ value: d, label: `${d} (${deptMap.get(d)})` }));
+      populateSelect(elDept, deptItems, selectedDept, '-- ทุกงานการพยาบาล --');
+      selectedDept = elDept.value;
+
+      const rowsForType = selectedDept
+        ? appData.filter(r => r["Org_Descr_Lv4"] === selectedDept)
+        : appData;
+      const typeMap = new Map();
+      rowsForType.forEach(r => {
+        const t = r["ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)"] || '';
+        typeMap.set(t, (typeMap.get(t) || 0) + 1);
+      });
+      const typeItems = Array.from(typeMap.keys())
+        .sort((a, b) => a.localeCompare(b, 'th'))
+        .map(t => ({ value: t, label: `${t} (${typeMap.get(t)})` }));
+      populateSelect(elType, typeItems, selectedType, '-- ทุกประเภทหอผู้ป่วย --');
+      selectedType = elType.value;
+
+      const rowsForWard = rowsForType.filter(r =>
+        !selectedType || r["ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)"] === selectedType
+      );
+      const wardItems = rowsForWard
+        .map(r => ({
+          value: r["Ward_Name"],
+          label: `${r["Ward_Name"]} — ${r["Org_Descr_Lv5"]}`
+        }))
+        .sort((a, b) => a.value.localeCompare(b.value, 'en'));
+      populateSelect(elWard, wardItems, selectedWard, '-- ทุก Ward_Name --');
+    }
+
+    function getFilteredData() {
+      const d = elDept.value;
+      const t = elType.value;
+      const w = elWard.value;
+      const q = elSearch.value.trim().toLowerCase();
+
+      return appData.filter(r => {
+        if (d && r["Org_Descr_Lv4"] !== d) return false;
+        if (t && r["ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)"] !== t) return false;
+        if (w && r["Ward_Name"] !== w) return false;
+        if (q) {
+          const hay = [
+            r["Org_Descr_Lv4"], r["Org_Descr_Lv5"], r["Ward_Name"],
+            r["NURSING_UNIT_CODE"], r["Org_ID"], r["ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)"]
+          ].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    elDept.addEventListener('change', () => { syncCascadingFilters(); renderAll(); });
+    elType.addEventListener('change', () => { syncCascadingFilters(); renderAll(); });
+    elWard.addEventListener('change', () => { renderAll(); });
+    elSearch.addEventListener('input', () => { renderAll(); });
+
+    function resetFilters() {
+      elDept.value = '';
+      elType.value = '';
+      elWard.value = '';
+      elSearch.value = '';
+      syncCascadingFilters();
+      renderAll();
+    }
+
+    function renderAll() {
+      const filtered = getFilteredData();
+      updateFilterStatus(filtered);
+      renderKPIs(filtered);
+      renderCharts(filtered);
+      renderTable(filtered);
+    }
+
+    function updateFilterStatus(filtered) {
+      const parts = [];
+      if (elDept.value) parts.push(`งานฯ: ${elDept.value}`);
+      if (elType.value) parts.push(`ประเภท: ${elType.value}`);
+      if (elWard.value) parts.push(`Ward: ${elWard.value}`);
+      if (elSearch.value.trim()) parts.push(`ค้นหา: "${elSearch.value.trim()}"`);
+
+      const statusEl = document.getElementById('filterStatusText');
+      statusEl.textContent = parts.length === 0
+        ? `แสดงข้อมูลทั้งหมด (${filtered.length} หอผู้ป่วย)`
+        : `ตัวกรอง: ${parts.join(' | ')} (${filtered.length} หอผู้ป่วย)`;
+    }
+
+    function renderKPIs(rows) {
+      const validActualRows = rows.filter(r => r["Avg. Actual NHPPD"] !== null);
+      const avgTarget = mean(rows.map(r => r["Avg. Target_NHPPD"]));
+      const avgActual = mean(validActualRows.map(r => r["Avg. Actual NHPPD"]));
+
+      const deptsCount = new Set(rows.map(r => r["Org_Descr_Lv4"])).size;
+      const typesCount = new Set(rows.map(r => r["ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)"])).size;
+
+      document.getElementById('kpiCount').textContent = rows.length;
+      document.getElementById('kpiCountSub').textContent = `${deptsCount} งานการพยาบาล • ${typesCount} ประเภทหอผู้ป่วย`;
+
+      document.getElementById('kpiTarget').textContent = fmt(avgTarget, 2);
+      document.getElementById('kpiActual').textContent = fmt(avgActual, 2);
+
+      const gapEl = document.getElementById('kpiGapBadge');
+      if (avgActual !== null && avgTarget !== null) {
+        const diff = avgActual - avgTarget;
+        const pct = avgTarget > 0 ? (diff / avgTarget) * 100 : 0;
+        const sign = diff >= 0 ? '+' : '';
+        const cls = diff >= 0 ? 'pill-success' : 'pill-danger';
+        gapEl.innerHTML = `<span class="pill ${cls}">${sign}${fmt(diff, 2)} (${sign}${fmt(pct, 1)}%)</span> เทียบกับ Target`;
+      } else {
+        gapEl.textContent = 'ไม่มีข้อมูล Actual NHPPD';
+      }
+
+      const metCount = validActualRows.filter(r => r["Avg. Actual NHPPD"] >= r["Avg. Target_NHPPD"]).length;
+      document.getElementById('kpiAchieved').textContent = `${metCount} / ${validActualRows.length}`;
+      const metPct = validActualRows.length ? (metCount / validActualRows.length) * 100 : 0;
+      document.getElementById('kpiAchievedSub').innerHTML = validActualRows.length
+        ? `<span class="pill pill-navy">${fmt(metPct, 1)}%</span> ของหอผู้ป่วยที่มีข้อมูล Actual`
+        : 'ไม่มีข้อมูลเปรียบเทียบ';
+    }
+
+    function aggregateGroup(rows, keyName) {
+      const map = new Map();
+      rows.forEach(r => {
+        const k = r[keyName] || 'ไม่ระบุ';
+        if (!map.has(k)) map.set(k, []);
+        map.get(k).push(r);
+      });
+
+      const result = [];
+      map.forEach((groupRows, key) => {
+        const tAvg = mean(groupRows.map(x => x["Avg. Target_NHPPD"]));
+        const aAvg = mean(groupRows.map(x => x["Avg. Actual NHPPD"]));
+        result.push({
+          label: key,
+          count: groupRows.length,
+          target: tAvg ?? 0,
+          actual: aAvg ?? 0,
+          hasActual: aAvg !== null
+        });
+      });
+      return result;
+    }
+
+    function renderCharts(rows) {
+      if (typeof Chart === 'undefined') return;
+
+      const byType = aggregateGroup(rows, 'ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)')
+        .sort((a, b) => b.actual - a.actual);
+
+      if (charts.type) charts.type.destroy();
+      charts.type = new Chart(document.getElementById('chartByType'), {
+        type: 'bar',
+        data: {
+          labels: byType.map(g => `${g.label} (${g.count})`),
+          datasets: [
+            {
+              label: 'Avg. Target NHPPD',
+              data: byType.map(g => Number(g.target.toFixed(2))),
+              backgroundColor: 'rgba(212, 175, 55, 0.90)',
+              borderColor: '#A67C00',
+              borderWidth: 1,
+              borderRadius: 5
+            },
+            {
+              label: 'Avg. Actual NHPPD',
+              data: byType.map(g => g.hasActual ? Number(g.actual.toFixed(2)) : 0),
+              backgroundColor: 'rgba(0, 45, 114, 0.90)',
+              borderColor: '#001B47',
+              borderWidth: 1,
+              borderRadius: 5
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { top: 26, right: 12 } },
+          onClick: (evt, elems) => {
+            if (elems.length > 0) {
+              const clickedType = byType[elems[0].index].label;
+              elType.value = (elType.value === clickedType) ? '' : clickedType;
+              syncCascadingFilters();
+              renderAll();
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)}` } },
+            datalabels: {
+              anchor: 'end',
+              align: 'end',
+              offset: 2,
+              font: { family: 'Prompt', size: 10.5, weight: '600' },
+              color: ctx => ctx.datasetIndex === 0 ? '#7C5806' : '#002D72',
+              formatter: val => val > 0 ? val.toFixed(2) : '0.00'
+            }
+          },
+          scales: {
+            x: { ticks: { font: { family: 'Prompt', size: 11 }, color: '#334155' }, grid: { display: false } },
+            y: {
+              beginAtZero: true,
+              suggestedMax: Math.max(...byType.map(g => Math.max(g.target, g.actual)), 10) * 1.15,
+              title: { display: true, text: 'NHPPD (ชั่วโมง/วันนอน)', font: { family: 'Prompt', size: 11 } },
+              grid: { color: '#E2E8F0' }
+            }
+          }
+        }
+      });
+
+      const byDept = aggregateGroup(rows, 'Org_Descr_Lv4')
+        .sort((a, b) => b.actual - a.actual);
+
+      if (charts.dept) charts.dept.destroy();
+      charts.dept = new Chart(document.getElementById('chartByDept'), {
+        type: 'bar',
+        data: {
+          labels: byDept.map(g => g.label.replace('งานการพยาบาล', 'งานฯ ') + ` (${g.count})`),
+          datasets: [
+            {
+              label: 'Avg. Target NHPPD',
+              data: byDept.map(g => Number(g.target.toFixed(2))),
+              backgroundColor: 'rgba(212, 175, 55, 0.90)',
+              borderColor: '#A67C00',
+              borderWidth: 1,
+              borderRadius: 4
+            },
+            {
+              label: 'Avg. Actual NHPPD',
+              data: byDept.map(g => g.hasActual ? Number(g.actual.toFixed(2)) : 0),
+              backgroundColor: 'rgba(0, 45, 114, 0.90)',
+              borderColor: '#001B47',
+              borderWidth: 1,
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { right: 48 } },
+          onClick: (evt, elems) => {
+            if (elems.length > 0) {
+              const clickedDept = byDept[elems[0].index].label;
+              elDept.value = (elDept.value === clickedDept) ? '' : clickedDept;
+              syncCascadingFilters();
+              renderAll();
+            }
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: items => byDept[items[0].dataIndex].label,
+                label: ctx => `${ctx.dataset.label}: ${ctx.parsed.x.toFixed(2)}`
+              }
+            },
+            datalabels: {
+              anchor: 'end',
+              align: 'end',
+              offset: 4,
+              font: { family: 'Prompt', size: 10.5, weight: '600' },
+              color: ctx => ctx.datasetIndex === 0 ? '#7C5806' : '#002D72',
+              formatter: val => val.toFixed(2)
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              suggestedMax: Math.max(...byDept.map(g => Math.max(g.target, g.actual)), 10) * 1.15,
+              title: { display: true, text: 'ค่าเฉลี่ย NHPPD', font: { family: 'Prompt', size: 11 } },
+              grid: { color: '#E2E8F0' }
+            },
+            y: { ticks: { font: { family: 'Prompt', size: 11 }, color: '#1E293B' }, grid: { display: false } }
+          }
+        }
+      });
+
+      const sortMode = document.getElementById('wardChartSort').value;
+      const wardRows = [...rows];
+      if (sortMode === 'diff_desc') {
+        wardRows.sort((a, b) => ((b["Avg. Actual NHPPD"] ?? -999) - (b["Avg. Target_NHPPD"] ?? 0)) - ((a["Avg. Actual NHPPD"] ?? -999) - (a["Avg. Target_NHPPD"] ?? 0)));
+      } else if (sortMode === 'actual_desc') {
+        wardRows.sort((a, b) => (b["Avg. Actual NHPPD"] ?? -1) - (a["Avg. Actual NHPPD"] ?? -1));
+      } else if (sortMode === 'target_desc') {
+        wardRows.sort((a, b) => (b["Avg. Target_NHPPD"] ?? -1) - (a["Avg. Target_NHPPD"] ?? -1));
+      } else if (sortMode === 'name_asc') {
+        wardRows.sort((a, b) => (a["Ward_Name"] || '').localeCompare(b["Ward_Name"] || '', 'en'));
+      }
+
+      const wrapper = document.getElementById('wardChartWrapper');
+      wrapper.style.height = `${Math.max(300, wardRows.length * 36 + 60)}px`;
+
+      if (charts.ward) charts.ward.destroy();
+      const maxWardVal = Math.max(...wardRows.map(r => Math.max(r["Avg. Target_NHPPD"] ?? 0, r["Avg. Actual NHPPD"] ?? 0)), 10);
+
+      charts.ward = new Chart(document.getElementById('chartByWard'), {
+        type: 'bar',
+        data: {
+          labels: wardRows.map(r => `${r["Ward_Name"]} (${r["ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)"]})`),
+          datasets: [
+            {
+              label: 'Target NHPPD',
+              data: wardRows.map(r => r["Avg. Target_NHPPD"] ?? 0),
+              backgroundColor: 'rgba(212, 175, 55, 0.92)',
+              borderColor: '#A67C00',
+              borderWidth: 1,
+              borderRadius: 3,
+              barPercentage: 0.85,
+              categoryPercentage: 0.78
+            },
+            {
+              label: 'Actual NHPPD',
+              data: wardRows.map(r => r["Avg. Actual NHPPD"] ?? 0),
+              backgroundColor: 'rgba(0, 45, 114, 0.92)',
+              borderColor: '#001B47',
+              borderWidth: 1,
+              borderRadius: 3,
+              barPercentage: 0.85,
+              categoryPercentage: 0.78
+            }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          layout: { padding: { right: 54 } },
+          plugins: {
+            legend: { position: 'top' },
+            tooltip: {
+              callbacks: {
+                title: items => {
+                  const r = wardRows[items[0].dataIndex];
+                  return `${r["Ward_Name"]} — ${r["Org_Descr_Lv5"]} (${r["Org_Descr_Lv4"]})`;
+                },
+                label: ctx => {
+                  const r = wardRows[ctx.dataIndex];
+                  if (ctx.datasetIndex === 1 && r["Avg. Actual NHPPD"] === null) return 'Actual NHPPD: ไม่มีข้อมูล';
+                  return `${ctx.dataset.label}: ${ctx.parsed.x.toFixed(2)}`;
+                }
+              }
+            },
+            datalabels: {
+              anchor: 'end',
+              align: 'end',
+              offset: 4,
+              font: { family: 'Prompt', size: 10.5, weight: '600' },
+              color: ctx => ctx.datasetIndex === 0 ? '#7C5806' : '#002D72',
+              formatter: (val, ctx) => {
+                if (ctx.datasetIndex === 1 && wardRows[ctx.dataIndex]["Avg. Actual NHPPD"] === null) return 'N/A';
+                return val.toFixed(2);
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              suggestedMax: maxWardVal * 1.12,
+              title: { display: true, text: 'NHPPD (ชั่วโมง/วันนอน)', font: { family: 'Prompt', size: 11 } },
+              grid: { color: '#E2E8F0' }
+            },
+            y: {
+              ticks: { font: { family: 'Prompt', size: 11 }, color: '#1E293B', autoSkip: false },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    function sortTable(key) {
+      if (tableSort.key === key) {
+        tableSort.dir = tableSort.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        tableSort.key = key;
+        tableSort.dir = 'asc';
+      }
+      renderTable(getFilteredData());
+    }
+
+    function renderTable(rows) {
+      const tbody = document.getElementById('tableBody');
+      const list = rows.map(r => ({
+        ...r,
+        _diff: (r["Avg. Actual NHPPD"] !== null && r["Avg. Target_NHPPD"] !== null)
+          ? r["Avg. Actual NHPPD"] - r["Avg. Target_NHPPD"]
+          : null
+      }));
+
+      if (tableSort.key) {
+        const k = tableSort.key;
+        const mult = tableSort.dir === 'asc' ? 1 : -1;
+        list.sort((a, b) => {
+          const va = a[k], vb = b[k];
+          if (va === null || va === undefined) return 1;
+          if (vb === null || vb === undefined) return -1;
+          if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * mult;
+          return String(va).localeCompare(String(vb), 'th') * mult;
+        });
+      }
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="14" style="text-align:center; padding:28px; color:#64748B;">ไม่พบข้อมูลที่ตรงกับเงื่อนไขตัวกรอง</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(r => {
+        let badge = `<span class="pill pill-warning">ไม่มีข้อมูล</span>`;
+        let diffTxt = '-';
+        if (r._diff !== null) {
+          const sign = r._diff >= 0 ? '+' : '';
+          diffTxt = `${sign}${fmt(r._diff, 2)}`;
+          badge = r._diff >= 0
+            ? `<span class="pill pill-success">สูงกว่า/เท่ากับ Target</span>`
+            : `<span class="pill pill-danger">ต่ำกว่า Target</span>`;
+        }
+
+        return `
+          <tr>
+            <td>${escapeHtml(r["Org_Descr_Lv4"])}</td>
+            <td>
+              <strong>${escapeHtml(r["Ward_Name"])}</strong>
+              <span class="ward-sub">${escapeHtml(r["Org_Descr_Lv5"])}</span>
+            </td>
+            <td>${escapeHtml(r["NURSING_UNIT_CODE"])}</td>
+            <td><span class="pill pill-navy">${escapeHtml(r["ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)"])}</span></td>
+            <td class="num">${fmt(r["Avg. nurse_workhour"], 1)}</td>
+            <td class="num">${fmt(r["Avg. ยอดยกมา"], 2)}</td>
+            <td class="num">${fmt(r["Avg. Admit"], 2)}</td>
+            <td class="num">${fmt(r["Avg. Transfer-In"], 2)}</td>
+            <td class="num">${fmt(r["Avg. Peak-In"], 1)}</td>
+            <td class="num" style="font-weight:600; color:#8A6400;">${fmt(r["Avg. Target_NHPPD"], 2)}</td>
+            <td class="num" style="font-weight:700; color:#002D72;">${fmt(r["Avg. Actual NHPPD"], 2)}</td>
+            <td class="num" style="font-weight:600; color:${r._diff === null ? '#64748B' : (r._diff >= 0 ? '#0F766E' : '#BE123C')};">${diffTxt}</td>
+            <td>${badge}</td>
+            <td>
+              <button class="btn btn-secondary btn-sm" onclick="openEditModal(${r._id})">แก้ไข</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function openEditModal(id) {
+      const idx = appData.findIndex(r => r._id === id);
+      if (idx === -1) return;
+      const r = appData[idx];
+      document.getElementById('modalTitle').textContent = `แก้ไขข้อมูล: ${r["Ward_Name"]}`;
+      document.getElementById('editIndex').value = idx;
+
+      document.getElementById('m_dept').value = r["Org_Descr_Lv4"] ?? '';
+      document.getElementById('m_lv5').value = r["Org_Descr_Lv5"] ?? '';
+      document.getElementById('m_ward').value = r["Ward_Name"] ?? '';
+      document.getElementById('m_type').value = r["ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)"] ?? '';
+      document.getElementById('m_orgid').value = r["Org_ID"] ?? '';
+      document.getElementById('m_unitcode').value = r["NURSING_UNIT_CODE"] ?? '';
+      document.getElementById('m_workhour').value = r["Avg. nurse_workhour"] ?? '';
+      document.getElementById('m_carry').value = r["Avg. ยอดยกมา"] ?? '';
+      document.getElementById('m_admit').value = r["Avg. Admit"] ?? '';
+      document.getElementById('m_transfer').value = r["Avg. Transfer-In"] ?? '';
+      document.getElementById('m_peak').value = r["Avg. Peak-In"] ?? '';
+      document.getElementById('m_target').value = r["Avg. Target_NHPPD"] ?? '';
+      document.getElementById('m_actual').value = r["Avg. Actual NHPPD"] ?? '';
+
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    function openAddModal() {
+      document.getElementById('modalTitle').textContent = 'เพิ่มข้อมูลหอผู้ป่วยใหม่';
+      document.getElementById('editIndex').value = '-1';
+      ['m_dept','m_lv5','m_ward','m_type','m_orgid','m_unitcode','m_workhour','m_carry','m_admit','m_transfer','m_peak','m_target','m_actual']
+        .forEach(id => { document.getElementById(id).value = ''; });
+      if (elDept.value) document.getElementById('m_dept').value = elDept.value;
+      if (elType.value) document.getElementById('m_type').value = elType.value;
+      document.getElementById('editModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('editModal').classList.remove('open');
+    }
+
+    function saveModal() {
+      const idx = parseInt(document.getElementById('editIndex').value, 10);
+      const record = {
+        "Org_Descr_Lv4": document.getElementById('m_dept').value.trim(),
+        "Org_Descr_Lv5": document.getElementById('m_lv5').value.trim(),
+        "Ward_Name": document.getElementById('m_ward').value.trim(),
+        "Org_ID": document.getElementById('m_orgid').value.trim(),
+        "NURSING_UNIT_CODE": document.getElementById('m_unitcode').value.trim(),
+        "ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)": document.getElementById('m_type').value.trim(),
+        "Avg. nurse_workhour": numOrNull(document.getElementById('m_workhour').value),
+        "Avg. ยอดยกมา": numOrNull(document.getElementById('m_carry').value),
+        "Avg. Admit": numOrNull(document.getElementById('m_admit').value),
+        "Avg. Transfer-In": numOrNull(document.getElementById('m_transfer').value),
+        "Avg. Peak-In": numOrNull(document.getElementById('m_peak').value),
+        "Avg. Target_NHPPD": numOrNull(document.getElementById('m_target').value),
+        "Avg. Actual NHPPD": numOrNull(document.getElementById('m_actual').value)
+      };
+
+      if (!record["Ward_Name"] || !record["Org_Descr_Lv4"]) {
+        alert('กรุณาระบุ งานการพยาบาล และ Ward_Name');
+        return;
+      }
+
+      if (idx >= 0) {
+        record._id = appData[idx]._id;
+        appData[idx] = record;
+        showToast(`บันทึกการแก้ไข ${record["Ward_Name"]} เรียบร้อยแล้ว`);
+      } else {
+        record._id = appData.length ? Math.max(...appData.map(r => r._id)) + 1 : 0;
+        appData.push(record);
+        showToast(`เพิ่มหอผู้ป่วย ${record["Ward_Name"]} เรียบร้อยแล้ว`);
+      }
+
+      saveData();
+      closeModal();
+      syncCascadingFilters();
+      renderAll();
+    }
+
+    function getExportRows() {
+      return appData.map(r => {
+        const obj = {};
+        COLUMNS.forEach(c => { obj[c] = r[c]; });
+        return obj;
+      });
+    }
+
+    function exportExcel() {
+      const rows = getExportRows();
+      if (typeof XLSX === 'undefined') {
+        showToast('ไม่พบไลบรารี Excel (โหมดออฟไลน์) ระบบกำลัง Export เป็น CSV แทน');
+        exportCSV();
+        return;
+      }
+      const ws = XLSX.utils.json_to_sheet(rows, { header: COLUMNS });
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'data');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `NHPPD_Target_vs_Actual_${dateStr}.xlsx`);
+      showToast(`Export ไฟล์ Excel (${rows.length} แถว) เรียบร้อยแล้ว`);
+    }
+
+    function exportCSV() {
+      const rows = getExportRows();
+      const esc = v => {
+        if (v === null || v === undefined) return '';
+        const s = String(v);
+        return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const lines = [COLUMNS.map(esc).join(',')];
+      rows.forEach(r => {
+        lines.push(COLUMNS.map(c => esc(r[c])).join(','));
+      });
+      const csvContent = '\uFEFF' + lines.join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `NHPPD_Target_vs_Actual_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Export ไฟล์ CSV (${rows.length} แถว) เรียบร้อยแล้ว`);
+    }
+
+    function parseCSVText(text) {
+      const rows = [];
+      let curRow = [];
+      let curVal = '';
+      let inQuotes = false;
+      const clean = text.replace(/^\uFEFF/, '');
+
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        const next = clean[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { curVal += '"'; i++; }
+          else if (ch === '"') { inQuotes = false; }
+          else { curVal += ch; }
+        } else {
+          if (ch === '"') { inQuotes = true; }
+          else if (ch === ',') { curRow.push(curVal); curVal = ''; }
+          else if (ch === '\r' && next === '\n') { curRow.push(curVal); rows.push(curRow); curRow = []; curVal = ''; i++; }
+          else if (ch === '\n' || ch === '\r') { curRow.push(curVal); rows.push(curRow); curRow = []; curVal = ''; }
+          else { curVal += ch; }
+        }
+      }
+      if (curVal.length > 0 || curRow.length > 0) {
+        curRow.push(curVal);
+        rows.push(curRow);
+      }
+      if (rows.length < 2) return [];
+      const headers = rows[0].map(h => h.trim());
+      return rows.slice(1)
+        .filter(r => r.some(cell => String(cell).trim() !== ''))
+        .map(r => {
+          const obj = {};
+          headers.forEach((h, idx) => { obj[h] = r[idx] !== undefined ? r[idx] : ''; });
+          return obj;
+        });
+    }
+
+    function normalizeImportedRows(rawRows) {
+      const numericCols = new Set([
+        "Avg. nurse_workhour", "Avg. ยอดยกมา", "Avg. Admit",
+        "Avg. Transfer-In", "Avg. Peak-In", "Avg. Target_NHPPD", "Avg. Actual NHPPD"
+      ]);
+
+      return rawRows
+        .filter(r => (r["Ward_Name"] || r["Org_Descr_Lv4"] || r["Org_Descr_Lv5"]))
+        .map((r, idx) => {
+          const item = { _id: idx };
+          COLUMNS.forEach(col => {
+            const val = r[col];
+            if (numericCols.has(col)) {
+              item[col] = numOrNull(val);
+            } else {
+              item[col] = val !== undefined && val !== null ? String(val).trim() : '';
+            }
+          });
+          return item;
+        });
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const fileName = file.name.toLowerCase();
+
+      const reader = new FileReader();
+      if (fileName.endsWith('.csv')) {
+        reader.onload = e => {
+          try {
+            const raw = parseCSVText(e.target.result);
+            applyUploadedRows(raw, file.name);
+          } catch (err) {
+            alert('ไม่สามารถอ่านไฟล์ CSV ได้: ' + err.message);
+          }
+        };
+        reader.readAsText(file, 'UTF-8');
+      } else {
+        if (typeof XLSX === 'undefined') {
+          alert('ไม่สามารถอ่านไฟล์ .xlsx ในโหมดออฟไลน์ได้ กรุณาเชื่อมต่ออินเทอร์เน็ต หรือใช้ไฟล์ .csv');
+          return;
+        }
+        reader.onload = e => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            const wb = XLSX.read(data, { type: 'array' });
+            const sheetName = wb.SheetNames.includes('data') ? 'data' : wb.SheetNames[0];
+            const raw = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+            applyUploadedRows(raw, file.name);
+          } catch (err) {
+            alert('ไม่สามารถอ่านไฟล์ Excel ได้: ' + err.message);
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+      event.target.value = '';
+    }
+
+    function applyUploadedRows(rawRows, fileName) {
+      const normalized = normalizeImportedRows(rawRows);
+      if (normalized.length === 0) {
+        alert('ไม่พบข้อมูลที่ถูกต้องในไฟล์ (กรุณาตรวจสอบชื่อหัวคอลัมน์ให้ตรงกับไฟล์ Export)');
+        return;
+      }
+      appData = normalized;
+      saveData();
+      resetFilters();
+      showToast(`นำเข้าข้อมูลจาก "${fileName}" จำนวน ${normalized.length} หอผู้ป่วยเรียบร้อยแล้ว`);
+    }
+
+    syncCascadingFilters();
+    renderAll();
+  </script>
+</body>
+</html>
