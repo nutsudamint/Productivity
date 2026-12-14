@@ -413,7 +413,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.84rem;
+      font-size: 0.86rem;
       font-family: 'Sarabun', 'Prompt', sans-serif;
     }
 
@@ -424,9 +424,9 @@
       color: #fff;
       font-family: 'Prompt', sans-serif;
       font-weight: 500;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       text-align: left;
-      padding: 11px 12px;
+      padding: 11px 14px;
       white-space: nowrap;
       border-bottom: 3px solid var(--mu-gold-bright);
       cursor: pointer;
@@ -435,13 +435,14 @@
     }
 
     thead th.num, tbody td.num { text-align: right; }
+    thead th.center, tbody td.center { text-align: center; }
 
     tbody tr { border-bottom: 1px solid #E2E8F0; transition: background 0.15s; }
     tbody tr:nth-child(even) { background: #F8FAFC; }
     tbody tr:hover { background: #EEF4FF; }
 
     tbody td {
-      padding: 9px 12px;
+      padding: 10px 14px;
       vertical-align: middle;
       white-space: nowrap;
     }
@@ -699,8 +700,8 @@
     <section class="card">
       <div class="table-controls">
         <div>
-          <div class="card-title">ตารางรายละเอียดข้อมูลหอผู้ป่วย (คลิก "แก้ไข" เพื่อปรับข้อมูลรายแถว หรือ Export/Upload Excel)</div>
-          <div class="card-subtitle">คลิกหัวตารางเพื่อเรียงลำดับข้อมูล</div>
+          <div class="card-title">ตารางรายละเอียดข้อมูลหอผู้ป่วย</div>
+          <div class="card-subtitle">คลิกหัวตารางเพื่อเรียงลำดับ หรือกด "แก้ไข" เพื่อปรับข้อมูลรายแถว</div>
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
           <button class="btn btn-navy btn-sm" onclick="openAddModal()">+ เพิ่มหอผู้ป่วยใหม่</button>
@@ -712,19 +713,13 @@
           <thead>
             <tr>
               <th onclick="sortTable('Org_Descr_Lv4')">งานการพยาบาล</th>
-              <th onclick="sortTable('Ward_Name')">Ward_Name / ชื่อหอผู้ป่วย</th>
-              <th onclick="sortTable('NURSING_UNIT_CODE')">Unit Code</th>
+              <th onclick="sortTable('Ward_Name')">Ward_Name</th>
               <th onclick="sortTable('ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)')">ประเภทหอผู้ป่วย</th>
-              <th class="num" onclick="sortTable('Avg. nurse_workhour')">Workhour</th>
-              <th class="num" onclick="sortTable('Avg. ยอดยกมา')">ยอดยกมา</th>
-              <th class="num" onclick="sortTable('Avg. Admit')">Admit</th>
-              <th class="num" onclick="sortTable('Avg. Transfer-In')">Transfer-In</th>
-              <th class="num" onclick="sortTable('Avg. Peak-In')">Peak-In</th>
               <th class="num" onclick="sortTable('Avg. Target_NHPPD')">Target NHPPD</th>
               <th class="num" onclick="sortTable('Avg. Actual NHPPD')">Actual NHPPD</th>
               <th class="num" onclick="sortTable('_diff')">ผลต่าง</th>
               <th>สถานะ</th>
-              <th>จัดการ</th>
+              <th class="center">แก้ไข</th>
             </tr>
           </thead>
           <tbody id="tableBody"></tbody>
@@ -1453,7 +1448,7 @@
       }
 
       if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="14" style="text-align:center; padding:28px; color:#64748B;">ไม่พบข้อมูลที่ตรงกับเงื่อนไขตัวกรอง</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:28px; color:#64748B;">ไม่พบข้อมูลที่ตรงกับเงื่อนไขตัวกรอง</td></tr>`;
         return;
       }
 
@@ -1475,18 +1470,12 @@
               <strong>${escapeHtml(r["Ward_Name"])}</strong>
               <span class="ward-sub">${escapeHtml(r["Org_Descr_Lv5"])}</span>
             </td>
-            <td>${escapeHtml(r["NURSING_UNIT_CODE"])}</td>
             <td><span class="pill pill-navy">${escapeHtml(r["ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)"])}</span></td>
-            <td class="num">${fmt(r["Avg. nurse_workhour"], 1)}</td>
-            <td class="num">${fmt(r["Avg. ยอดยกมา"], 2)}</td>
-            <td class="num">${fmt(r["Avg. Admit"], 2)}</td>
-            <td class="num">${fmt(r["Avg. Transfer-In"], 2)}</td>
-            <td class="num">${fmt(r["Avg. Peak-In"], 1)}</td>
             <td class="num" style="font-weight:600; color:#8A6400;">${fmt(r["Avg. Target_NHPPD"], 2)}</td>
             <td class="num" style="font-weight:700; color:#002D72;">${fmt(r["Avg. Actual NHPPD"], 2)}</td>
             <td class="num" style="font-weight:600; color:${r._diff === null ? '#64748B' : (r._diff >= 0 ? '#0F766E' : '#BE123C')};">${diffTxt}</td>
             <td>${badge}</td>
-            <td>
+            <td class="center">
               <button class="btn btn-secondary btn-sm" onclick="openEditModal(${r._id})">แก้ไข</button>
             </td>
           </tr>
