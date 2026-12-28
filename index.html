@@ -175,6 +175,8 @@
       border-top: 4px solid var(--mu-navy);
       padding: 18px 22px;
       box-shadow: var(--shadow);
+      position: relative;
+      z-index: 30;
     }
 
     .filter-header {
@@ -252,6 +254,195 @@
       display: flex;
       gap: 8px;
       align-items: center;
+    }
+
+    /* Custom Multi-Select Dropdown */
+    .ms-dropdown {
+      position: relative;
+      width: 100%;
+    }
+
+    .ms-trigger {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #CBD5E1;
+      background: #fff;
+      font-family: inherit;
+      font-size: 0.88rem;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      min-height: 41px;
+    }
+
+    .ms-trigger:hover {
+      border-color: var(--mu-navy-light);
+    }
+
+    .ms-dropdown.open .ms-trigger {
+      border-color: var(--mu-navy);
+      box-shadow: 0 0 0 3px rgba(0, 45, 114, 0.12);
+    }
+
+    .ms-trigger-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .ms-trigger-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .ms-count-badge {
+      background: var(--mu-navy);
+      color: var(--mu-gold-bright);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      display: none;
+    }
+
+    .ms-count-badge.visible {
+      display: inline-block;
+    }
+
+    .ms-caret {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      transition: transform 0.2s;
+    }
+
+    .ms-dropdown.open .ms-caret {
+      transform: rotate(180deg);
+    }
+
+    .ms-panel {
+      position: absolute;
+      top: calc(100% + 5px);
+      left: 0;
+      right: 0;
+      min-width: 260px;
+      background: #fff;
+      border: 1px solid var(--mu-navy);
+      border-radius: 10px;
+      box-shadow: 0 14px 34px rgba(0, 27, 71, 0.18);
+      z-index: 80;
+      display: none;
+      overflow: hidden;
+    }
+
+    .ms-dropdown.open .ms-panel {
+      display: block;
+    }
+
+    .ms-search-wrap {
+      padding: 8px 10px;
+      border-bottom: 1px solid #E2E8F0;
+      background: #F8FAFC;
+    }
+
+    .ms-search {
+      width: 100%;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid #CBD5E1;
+      font-family: inherit;
+      font-size: 0.82rem;
+    }
+
+    .ms-search:focus {
+      outline: none;
+      border-color: var(--mu-navy);
+    }
+
+    .ms-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      background: #F1F5F9;
+      border-bottom: 1px solid #E2E8F0;
+      font-size: 0.76rem;
+    }
+
+    .ms-action-link {
+      background: none;
+      border: none;
+      color: var(--mu-navy);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    .ms-action-link:hover {
+      text-decoration: underline;
+    }
+
+    .ms-action-link.clear {
+      color: var(--danger);
+    }
+
+    .ms-list {
+      max-height: 250px;
+      overflow-y: auto;
+      padding: 4px 0;
+    }
+
+    .ms-option {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: background 0.12s;
+      user-select: none;
+    }
+
+    .ms-option:hover {
+      background: #EEF4FF;
+    }
+
+    .ms-option input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--mu-navy);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .ms-option-label {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ms-option-count {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .ms-empty {
+      padding: 14px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
     }
 
     /* KPI Cards */
@@ -583,24 +774,24 @@
 
     <section class="filter-card">
       <div class="filter-header">
-        <h2>🔍 ตัวกรองข้อมูลแบบเชื่อมโยง (Cascading Filters)</h2>
+        <h2>🔍 ตัวกรองข้อมูลแบบเชื่อมโยงและเลือกได้หลายรายการ (Multi-Select Cascading Filters)</h2>
         <span class="filter-status" id="filterStatusText">กำลังแสดงข้อมูลทั้งหมด</span>
       </div>
 
       <div class="filter-grid">
         <div class="form-group">
-          <label for="filterDept"><span class="step-badge">1</span> งานการพยาบาล (Org_Descr_Lv4)</label>
-          <select id="filterDept" class="form-control"></select>
+          <label><span class="step-badge">1</span> งานการพยาบาล (Org_Descr_Lv4)</label>
+          <div class="ms-dropdown" id="msDept"></div>
         </div>
 
         <div class="form-group">
-          <label for="filterType"><span class="step-badge">2</span> ประเภทหอผู้ป่วย (พัฒนาคุณภาพ)</label>
-          <select id="filterType" class="form-control"></select>
+          <label><span class="step-badge">2</span> ประเภทหอผู้ป่วย (พัฒนาคุณภาพ)</label>
+          <div class="ms-dropdown" id="msType"></div>
         </div>
 
         <div class="form-group">
-          <label for="filterWard"><span class="step-badge">3</span> Ward_Name</label>
-          <select id="filterWard" class="form-control"></select>
+          <label><span class="step-badge">3</span> Ward_Name</label>
+          <div class="ms-dropdown" id="msWard"></div>
         </div>
 
         <div class="form-group">
@@ -644,7 +835,7 @@
         <div class="card-header">
           <div>
             <div class="card-title">1. เปรียบเทียบ Target vs Actual NHPPD ตามประเภทหอผู้ป่วย</div>
-            <div class="card-subtitle">แสดงค่าเฉลี่ย NHPPD พร้อม Data Label (คลิกที่แท่งกราฟเพื่อกรองประเภทหอผู้ป่วยได้)</div>
+            <div class="card-subtitle">แสดงค่าเฉลี่ย NHPPD พร้อม Data Label (คลิกที่แท่งกราฟเพื่อเลือก/ยกเลิกประเภทหอผู้ป่วยได้)</div>
           </div>
           <div class="legend-inline">
             <span><span class="legend-dot" style="background:#D4AF37;"></span>Target NHPPD</span>
@@ -660,7 +851,7 @@
         <div class="card-header">
           <div>
             <div class="card-title">2. เปรียบเทียบ Target vs Actual NHPPD ตามงานการพยาบาล</div>
-            <div class="card-subtitle">แสดงค่าเฉลี่ย NHPPD พร้อม Data Label (คลิกที่แท่งกราฟเพื่อกรองงานการพยาบาลได้)</div>
+            <div class="card-subtitle">แสดงค่าเฉลี่ย NHPPD พร้อม Data Label (คลิกที่แท่งกราฟเพื่อเลือก/ยกเลิกงานการพยาบาลได้)</div>
           </div>
           <div class="legend-inline">
             <span><span class="legend-dot" style="background:#D4AF37;"></span>Target NHPPD</span>
@@ -951,6 +1142,11 @@
     let tableSort = { key: null, dir: 'asc' };
     let charts = { type: null, dept: null, ward: null };
 
+    // Multi-Select Filter States (empty Set = All)
+    const selectedDepts = new Set();
+    const selectedTypes = new Set();
+    const selectedWards = new Set();
+
     if (typeof Chart !== 'undefined' && typeof ChartDataLabels !== 'undefined') {
       Chart.register(ChartDataLabels);
     }
@@ -1011,34 +1207,194 @@
       t._timer = setTimeout(() => { t.style.display = 'none'; }, 3200);
     }
 
-    const elDept = document.getElementById('filterDept');
-    const elType = document.getElementById('filterType');
-    const elWard = document.getElementById('filterWard');
-    const elSearch = document.getElementById('searchBox');
-
-    function populateSelect(selectEl, items, currentVal, allLabel) {
-      selectEl.innerHTML = '';
-      const optAll = document.createElement('option');
-      optAll.value = '';
-      optAll.textContent = `${allLabel} (${items.length})`;
-      selectEl.appendChild(optAll);
-
-      items.forEach(item => {
-        const opt = document.createElement('option');
-        opt.value = item.value;
-        opt.textContent = item.label;
-        selectEl.appendChild(opt);
-      });
-
-      const exists = items.some(i => i.value === currentVal);
-      selectEl.value = exists ? currentVal : '';
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     }
 
-    function syncCascadingFilters() {
-      let selectedDept = elDept.value;
-      let selectedType = elType.value;
-      let selectedWard = elWard.value;
+    // =========================================================================
+    // MULTI-SELECT DROPDOWN COMPONENT
+    // =========================================================================
+    function createMultiSelect(containerId, placeholderAll, onChange) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = `
+        <button type="button" class="ms-trigger">
+          <span class="ms-trigger-text">${escapeHtml(placeholderAll)}</span>
+          <span class="ms-trigger-right">
+            <span class="ms-count-badge">0</span>
+            <span class="ms-caret">▼</span>
+          </span>
+        </button>
+        <div class="ms-panel">
+          <div class="ms-search-wrap">
+            <input type="text" class="ms-search" placeholder="ค้นหาในรายการ..." />
+          </div>
+          <div class="ms-actions">
+            <button type="button" class="ms-action-link select-all">เลือกทั้งหมด</button>
+            <button type="button" class="ms-action-link clear">ล้างที่เลือก</button>
+          </div>
+          <div class="ms-list"></div>
+        </div>
+      `;
 
+      const trigger = container.querySelector('.ms-trigger');
+      const triggerText = container.querySelector('.ms-trigger-text');
+      const countBadge = container.querySelector('.ms-count-badge');
+      const panel = container.querySelector('.ms-panel');
+      const searchInput = container.querySelector('.ms-search');
+      const listEl = container.querySelector('.ms-list');
+      const btnSelectAll = container.querySelector('.select-all');
+      const btnClear = container.querySelector('.clear');
+
+      let currentItems = [];
+      let currentSelectedSet = new Set();
+
+      trigger.addEventListener('click', e => {
+        e.stopPropagation();
+        const isOpen = container.classList.contains('open');
+        closeAllMultiSelects();
+        if (!isOpen) {
+          container.classList.add('open');
+          searchInput.focus();
+        }
+      });
+
+      panel.addEventListener('click', e => e.stopPropagation());
+
+      searchInput.addEventListener('input', () => {
+        renderList();
+      });
+
+      btnSelectAll.addEventListener('click', () => {
+        const q = searchInput.value.trim().toLowerCase();
+        const visible = q
+          ? currentItems.filter(it => it.label.toLowerCase().includes(q) || it.value.toLowerCase().includes(q))
+          : currentItems;
+        visible.forEach(it => currentSelectedSet.add(it.value));
+        updateHeader();
+        renderList();
+        onChange();
+      });
+
+      btnClear.addEventListener('click', () => {
+        currentSelectedSet.clear();
+        updateHeader();
+        renderList();
+        onChange();
+      });
+
+      function updateHeader() {
+        const n = currentSelectedSet.size;
+        if (n === 0) {
+          triggerText.textContent = `${placeholderAll} (${currentItems.length})`;
+          countBadge.classList.remove('visible');
+        } else if (n === 1) {
+          const onlyVal = Array.from(currentSelectedSet)[0];
+          const found = currentItems.find(it => it.value === onlyVal);
+          triggerText.textContent = found ? found.label : onlyVal;
+          countBadge.textContent = '1';
+          countBadge.classList.add('visible');
+        } else {
+          triggerText.textContent = `เลือกแล้ว ${n} รายการ`;
+          countBadge.textContent = String(n);
+          countBadge.classList.add('visible');
+        }
+      }
+
+      function renderList() {
+        const q = searchInput.value.trim().toLowerCase();
+        const filtered = q
+          ? currentItems.filter(it => it.label.toLowerCase().includes(q) || it.value.toLowerCase().includes(q))
+          : currentItems;
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="ms-empty">ไม่พบรายการที่ค้นหา</div>`;
+          return;
+        }
+
+        listEl.innerHTML = '';
+        filtered.forEach(it => {
+          const row = document.createElement('label');
+          row.className = 'ms-option';
+          row.title = it.label;
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = currentSelectedSet.has(it.value);
+          cb.addEventListener('change', () => {
+            if (cb.checked) currentSelectedSet.add(it.value);
+            else currentSelectedSet.delete(it.value);
+            updateHeader();
+            onChange();
+          });
+
+          const lbl = document.createElement('span');
+          lbl.className = 'ms-option-label';
+          lbl.textContent = it.label;
+
+          row.appendChild(cb);
+          row.appendChild(lbl);
+
+          if (it.count !== undefined) {
+            const cnt = document.createElement('span');
+            cnt.className = 'ms-option-count';
+            cnt.textContent = `(${it.count})`;
+            row.appendChild(cnt);
+          }
+
+          listEl.appendChild(row);
+        });
+      }
+
+      return {
+        setOptions(items, selectedSet) {
+          currentItems = items;
+          currentSelectedSet = selectedSet;
+          // Prune selections that are no longer valid
+          const validValues = new Set(items.map(i => i.value));
+          Array.from(currentSelectedSet).forEach(v => {
+            if (!validValues.has(v)) currentSelectedSet.delete(v);
+          });
+          updateHeader();
+          renderList();
+        },
+        clearSearch() {
+          searchInput.value = '';
+        }
+      };
+    }
+
+    function closeAllMultiSelects() {
+      document.querySelectorAll('.ms-dropdown.open').forEach(el => el.classList.remove('open'));
+    }
+
+    document.addEventListener('click', closeAllMultiSelects);
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeAllMultiSelects();
+    });
+
+    const msDept = createMultiSelect('msDept', '-- ทุกงานการพยาบาล --', () => {
+      syncCascadingFilters();
+      renderAll();
+    });
+
+    const msType = createMultiSelect('msType', '-- ทุกประเภทหอผู้ป่วย --', () => {
+      syncCascadingFilters();
+      renderAll();
+    });
+
+    const msWard = createMultiSelect('msWard', '-- ทุก Ward_Name --', () => {
+      renderAll();
+    });
+
+    const elSearch = document.getElementById('searchBox');
+    elSearch.addEventListener('input', () => { renderAll(); });
+
+    function syncCascadingFilters() {
+      // 1. Departments
       const deptMap = new Map();
       appData.forEach(r => {
         const d = r["Org_Descr_Lv4"] || '';
@@ -1046,12 +1402,12 @@
       });
       const deptItems = Array.from(deptMap.keys())
         .sort((a, b) => a.localeCompare(b, 'th'))
-        .map(d => ({ value: d, label: `${d} (${deptMap.get(d)})` }));
-      populateSelect(elDept, deptItems, selectedDept, '-- ทุกงานการพยาบาล --');
-      selectedDept = elDept.value;
+        .map(d => ({ value: d, label: d, count: deptMap.get(d) }));
+      msDept.setOptions(deptItems, selectedDepts);
 
-      const rowsForType = selectedDept
-        ? appData.filter(r => r["Org_Descr_Lv4"] === selectedDept)
+      // 2. Ward Types filtered by selectedDepts
+      const rowsForType = selectedDepts.size > 0
+        ? appData.filter(r => selectedDepts.has(r["Org_Descr_Lv4"]))
         : appData;
       const typeMap = new Map();
       rowsForType.forEach(r => {
@@ -1060,12 +1416,12 @@
       });
       const typeItems = Array.from(typeMap.keys())
         .sort((a, b) => a.localeCompare(b, 'th'))
-        .map(t => ({ value: t, label: `${t} (${typeMap.get(t)})` }));
-      populateSelect(elType, typeItems, selectedType, '-- ทุกประเภทหอผู้ป่วย --');
-      selectedType = elType.value;
+        .map(t => ({ value: t, label: t, count: typeMap.get(t) }));
+      msType.setOptions(typeItems, selectedTypes);
 
+      // 3. Wards filtered by selectedDepts AND selectedTypes
       const rowsForWard = rowsForType.filter(r =>
-        !selectedType || r["ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)"] === selectedType
+        selectedTypes.size === 0 || selectedTypes.has(r["ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)"])
       );
       const wardItems = rowsForWard
         .map(r => ({
@@ -1073,19 +1429,16 @@
           label: `${r["Ward_Name"]} — ${r["Org_Descr_Lv5"]}`
         }))
         .sort((a, b) => a.value.localeCompare(b.value, 'en'));
-      populateSelect(elWard, wardItems, selectedWard, '-- ทุก Ward_Name --');
+      msWard.setOptions(wardItems, selectedWards);
     }
 
     function getFilteredData() {
-      const d = elDept.value;
-      const t = elType.value;
-      const w = elWard.value;
       const q = elSearch.value.trim().toLowerCase();
 
       return appData.filter(r => {
-        if (d && r["Org_Descr_Lv4"] !== d) return false;
-        if (t && r["ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)"] !== t) return false;
-        if (w && r["Ward_Name"] !== w) return false;
+        if (selectedDepts.size > 0 && !selectedDepts.has(r["Org_Descr_Lv4"])) return false;
+        if (selectedTypes.size > 0 && !selectedTypes.has(r["ประเภทหอผู้ป่วย(พัฒนาคุณภาพ)"])) return false;
+        if (selectedWards.size > 0 && !selectedWards.has(r["Ward_Name"])) return false;
         if (q) {
           const hay = [
             r["Org_Descr_Lv4"], r["Org_Descr_Lv5"], r["Ward_Name"],
@@ -1097,16 +1450,15 @@
       });
     }
 
-    elDept.addEventListener('change', () => { syncCascadingFilters(); renderAll(); });
-    elType.addEventListener('change', () => { syncCascadingFilters(); renderAll(); });
-    elWard.addEventListener('change', () => { renderAll(); });
-    elSearch.addEventListener('input', () => { renderAll(); });
-
     function resetFilters() {
-      elDept.value = '';
-      elType.value = '';
-      elWard.value = '';
+      selectedDepts.clear();
+      selectedTypes.clear();
+      selectedWards.clear();
+      msDept.clearSearch();
+      msType.clearSearch();
+      msWard.clearSearch();
       elSearch.value = '';
+      closeAllMultiSelects();
       syncCascadingFilters();
       renderAll();
     }
@@ -1121,9 +1473,15 @@
 
     function updateFilterStatus(filtered) {
       const parts = [];
-      if (elDept.value) parts.push(`งานฯ: ${elDept.value}`);
-      if (elType.value) parts.push(`ประเภท: ${elType.value}`);
-      if (elWard.value) parts.push(`Ward: ${elWard.value}`);
+      if (selectedDepts.size === 1) parts.push(`งานฯ: ${Array.from(selectedDepts)[0]}`);
+      else if (selectedDepts.size > 1) parts.push(`งานฯ: ${selectedDepts.size} รายการ`);
+
+      if (selectedTypes.size === 1) parts.push(`ประเภท: ${Array.from(selectedTypes)[0]}`);
+      else if (selectedTypes.size > 1) parts.push(`ประเภท: ${selectedTypes.size} รายการ`);
+
+      if (selectedWards.size === 1) parts.push(`Ward: ${Array.from(selectedWards)[0]}`);
+      else if (selectedWards.size > 1) parts.push(`Ward: ${selectedWards.size} รายการ`);
+
       if (elSearch.value.trim()) parts.push(`ค้นหา: "${elSearch.value.trim()}"`);
 
       const statusEl = document.getElementById('filterStatusText');
@@ -1225,7 +1583,8 @@
           onClick: (evt, elems) => {
             if (elems.length > 0) {
               const clickedType = byType[elems[0].index].label;
-              elType.value = (elType.value === clickedType) ? '' : clickedType;
+              if (selectedTypes.has(clickedType)) selectedTypes.delete(clickedType);
+              else selectedTypes.add(clickedType);
               syncCascadingFilters();
               renderAll();
             }
@@ -1289,7 +1648,8 @@
           onClick: (evt, elems) => {
             if (elems.length > 0) {
               const clickedDept = byDept[elems[0].index].label;
-              elDept.value = (elDept.value === clickedDept) ? '' : clickedDept;
+              if (selectedDepts.has(clickedDept)) selectedDepts.delete(clickedDept);
+              else selectedDepts.add(clickedDept);
               syncCascadingFilters();
               renderAll();
             }
@@ -1483,14 +1843,6 @@
       }).join('');
     }
 
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
     function openEditModal(id) {
       const idx = appData.findIndex(r => r._id === id);
       if (idx === -1) return;
@@ -1520,8 +1872,8 @@
       document.getElementById('editIndex').value = '-1';
       ['m_dept','m_lv5','m_ward','m_type','m_orgid','m_unitcode','m_workhour','m_carry','m_admit','m_transfer','m_peak','m_target','m_actual']
         .forEach(id => { document.getElementById(id).value = ''; });
-      if (elDept.value) document.getElementById('m_dept').value = elDept.value;
-      if (elType.value) document.getElementById('m_type').value = elType.value;
+      if (selectedDepts.size === 1) document.getElementById('m_dept').value = Array.from(selectedDepts)[0];
+      if (selectedTypes.size === 1) document.getElementById('m_type').value = Array.from(selectedTypes)[0];
       document.getElementById('editModal').classList.add('open');
     }
 
